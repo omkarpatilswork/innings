@@ -129,7 +129,7 @@ function init() {
     // bottom bar (phones)
     $('sb-bar').innerHTML = `<div><span class="xs muted">${s.slotsLeft ? `${s.slotsLeft} slots to fill` : 'Squad full'}</span><b>${fmt(s.left)} left</b></div>` +
       (done || finished ? '<button type="button" class="btn sb-primary" data-share>Save and share</button>'
-        : `<span class="sb-bar-b">${s.need ? '' : '<button type="button" class="btn ghost" data-finish>Finish</button>'}<button type="button" class="btn sb-primary" data-tab-go="list">Add players</button></span>`);
+        : `<span class="sb-bar-b">${s.need || !s.bought.length ? '' : '<button type="button" class="btn ghost" data-finish>Finish</button>'}<button type="button" class="btn sb-primary" data-tab-go="list">Add players</button></span>`);
   }
 
   // ---- player dialog
