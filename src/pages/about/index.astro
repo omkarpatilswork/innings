@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import { MODEL } from '../../lib/value';
+import { LIST_MODEL } from '../../lib/listValue';
 const sources = [
   ['IPL 2027 retained, released and traded players; purses', 'Wisden — “IPL 2027 retention list: Full list of players retained and released”', '17 Nov 2026', 'Published', 'https://www.wisden.com/series/ipl-2027/cricket-news/ipl-2027-retention-list-full-list-retained-released'],
   ['IPL 2026 auction sold list (66 of 77 sales)', 'Wisden — “IPL 2026 auction: full list of players sold”', '16 Dec 2025', 'Published', 'https://www.wisden.com/series/ipl-2026/cricket-news/ipl-2026-auction-full-list-of-players-sold-along-with-final-bid-price'],
@@ -73,6 +74,16 @@ const gaps = [
       <p><b>Team value.</b> A team's total market value is the sum of its squad's values.</p>
     </div>
   </section>
+  <section class="section" id="list-values">
+    <div class="section-head"><h2 class="h2">Squad Builder prices</h2><span class="small muted">IPL 2027 auction list</span></div>
+    <div style="max-width:68ch;padding-top:16px;display:grid;gap:14px;font:400 17px/1.55 var(--serif)">
+      <p>In the <a href="/squad-builder/">Squad Builder</a> every player on the auction list costs his market value, never less than the base price he registered at. There is no bidding.</p>
+      <p>A player with an Innings market value (above) costs that value. A player without one, because he has no IPL fee or performance line to value, gets a list value from his base price and record:</p>
+      <p style="padding:14px 18px;background:var(--paper-2);font:500 16px/1.6 var(--sans)">List value = Base price × (1 + International record + IPL games) × Age × Overseas</p>
+      <p><b>International record.</b> {LIST_MODEL.t20i} for each T20I, {LIST_MODEL.odi} for each ODI and {LIST_MODEL.test} for each Test, up to {LIST_MODEL.intlCap}. <b>IPL games.</b> {LIST_MODEL.ipl} for each match, up to {LIST_MODEL.iplCap}. <b>Age</b> and <b>Overseas</b> use the same factors as market values, with age taken on auction day. The result is rounded and never falls below base price. Each player's working is shown in the builder.</p>
+    </div>
+  </section>
+
   <section class="section" id="images">
     <div class="section-head"><h2 class="h2">Images</h2></div>
     <p class="note" style="margin-top:16px">Team logos are linked from the official IPL site (DC and the five defunct franchises use logo files supplied by the site owner) and fall back to a monogram in the team’s colour. Retired players are drawn in the colours of the club they played most IPL matches for, with the shirt on a hanger and no number. The match database derived from Cricsheet is published under the ODbL, like its source. Player photos are not included. To add licensed headshots, put their URLs in the <code>photos</code> map in <code>src/data/people.ts</code>. They will then appear on every page.</p>
