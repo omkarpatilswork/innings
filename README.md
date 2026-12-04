@@ -4,9 +4,9 @@
 
 <br/>
 
-[![Live](https://img.shields.io/badge/live-innings.netlify.app-A8261C?style=for-the-badge)](https://innings.netlify.app)
+[![Live](https://img.shields.io/badge/live-innings.site-A8261C?style=for-the-badge)](https://innings.site)
 ![Astro](https://img.shields.io/badge/Astro-static-BC52EE?style=for-the-badge&logo=astro&logoColor=white)
-![Netlify](https://img.shields.io/badge/Netlify-00C7B7?style=for-the-badge&logo=netlify&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
 
 **[Why](#01--why-it-exists)** ·
 **[What's inside](#02--whats-inside)** ·
@@ -64,7 +64,7 @@ flowchart LR
 
 |  |  |
 |---|---|
-| **Status** | Live at [innings.netlify.app](https://innings.netlify.app) |
+| **Status** | Live at [innings.site](https://innings.site) |
 | **Coverage** | IPL 2008–2026, plus the 2027 auction list (auction on 16 December 2026). The data model is built to add other leagues later |
 | **Size** | 1,516 static pages, no server and no database |
 | **Next** | 2027 auction results on 16 December, a custom domain, and refreshed market values after the auction |
