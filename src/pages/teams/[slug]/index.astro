@@ -1,0 +1,7 @@
+---
+import TeamPage from '../../../components/TeamPage.astro';
+import { franchises, type Franchise } from '../../../data/franchises';
+export function getStaticPaths() { return franchises.map((f) => ({ params: { slug: f.slug }, props: { f } })); }
+const { f } = Astro.props as { f: Franchise };
+---
+<TeamPage f={f} view="main" />

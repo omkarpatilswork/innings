@@ -1,0 +1,71 @@
+---
+import Base from '../../layouts/Base.astro';
+import Team from '../../components/Team.astro';
+import Award from '../../components/Award.astro';
+import { seasons } from '../../data/seasons';
+import { byId, nameIn } from '../../data/franchises';
+import { SEASON_SUM } from '../../lib/records';
+const tally: Record<string, number> = {};
+seasons.forEach((s) => (tally[s.champion] = (tally[s.champion] ?? 0) + 1));
+const rows = seasons.map((s) => ({ s, st: SEASON_SUM[s.year]?.stats }));
+const maxSix = Math.max(...rows.map((r) => (r.st ? r.st.x6 / r.st.m : 0)));
+const rpm = rows.map((r) => (r.st ? r.st.runs / r.st.m : 0)); const maxR = Math.max(...rpm), minR = Math.min(...rpm.filter(Boolean));
+const W = 1000, H = 230, L = 40, R = 40, T = 20, B = 34, step = (W - L - R) / rows.length;
+const x = (i: number) => L + step * i + step / 2;
+const yS = (v: number) => T + (1 - v / (maxSix * 1.1)) * (H - T - B);
+const yR = (v: number) => T + (1 - (v - minR * 0.92) / (maxR * 1.04 - minR * 0.92)) * (H - T - B);
+const line = rows.map((r, i) => (r.st ? `${i ? 'L' : 'M'}${x(i).toFixed(1)},${yR(rpm[i]).toFixed(1)}` : '')).join('');
+const first = rows[0].st!, last = rows[rows.length - 1].st!;
+---
+<Base title="Seasons" section="Seasons" crumbs={[['Seasons']]} description="Every IPL season from 2008 to 2026: champions, finals, caps, and how scoring changed season by season.">
+  <header class="page-head ss-index-head">
+    <div class="kicker">Archive · 2008–2026</div>
+    <h1 class="h-display">Nineteen seasons</h1>
+    <p class="lede">From {(first.runs / first.m).toFixed(0)} runs a match in 2008 to {(last.runs / last.m).toFixed(0)} in 2026. Pick a year for its final, playoffs, table, leaders and numbers.</p>
+  </header>
+
+  <section class="section">
+    <div class="ss-cabinet">
+      {seasons.map((s) => { const f = byId[s.champion]; return (
+        <a href={`/seasons/${s.year}/`} style={`--tc:${f.color};--tk:${f.ink}`} title={`${s.year}: ${nameIn(f, s.year).name}`}>
+          <span class="y">{s.year}</span><span class="c"><Team id={s.champion} label="none" link={false} season={s.year} /></span><span class="n">{nameIn(f, s.year).short}</span>
+        </a>); })}
+    </div>
+    <div class="cab-tally" style="margin-top:14px">
+      {Object.entries(tally).sort((a, b) => b[1] - a[1]).map(([id, n]) => <span><Team id={id} label="none" /><b>{n}</b></span>)}
+      <span class="muted small">titles</span>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2 class="h2">How scoring exploded</h2><div class="legend"><span><i class="k-sp"></i>Sixes a match</span><span><i class="k-mv"></i>Runs a match ({rpm[0].toFixed(0)} → {rpm[rpm.length - 1].toFixed(0)})</span></div></div>
+    <figure class="mvchart" style="margin:0">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Sixes and runs per match in each IPL season">
+        <line x1={L} x2={W - R} y1={H - B} y2={H - B} class="axis" />
+        {rows.map((r, i) => r.st && <g><rect x={x(i) - step * 0.3} y={yS(r.st.x6 / r.st.m)} width={step * 0.6} height={H - B - yS(r.st.x6 / r.st.m)} fill="var(--paper-3)" />
+          <text x={x(i)} y={yS(r.st.x6 / r.st.m) - 5} class="ty" style="text-anchor:middle">{(r.st.x6 / r.st.m).toFixed(1)}</text>
+          <text x={x(i)} y={H - B + 16} class="tx">{`'${String(r.s.year).slice(2)}`}</text></g>)}
+        <path d={line} class="mv" />
+        {rows.map((r, i) => r.st && <circle cx={x(i)} cy={yR(rpm[i])} r="3.5" class="dot" />)}
+      </svg>
+    </figure>
+    <p class="src">Counted from every match, ball by ball (Cricsheet); super overs excluded.</p>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2 class="h2">Every season</h2><span class="small muted">newest first</span></div>
+    <div class="ss-grid">
+      {[...rows].reverse().map(({ s, st }) => { const f = byId[s.champion]; return (
+        <a class="ss-card" href={`/seasons/${s.year}/`} style={`--tc:${f.color};--tk:${f.ink}`}>
+          <div class="top"><span class="yr">{s.year}</span><Award kind="title" size={34} uid={`i${s.year}`} /></div>
+          <div class="ch"><Team id={s.champion} label="none" link={false} season={s.year} /><div><b>{nameIn(f, s.year).name}</b><span>beat {nameIn(byId[s.runnerUp], s.year).short} by {s.margin}</span></div></div>
+          <ul>
+            <li><Award kind="orange" size={18} uid={`o${s.year}`} /><span>{s.orange.player}</span><i>{s.orange.value}</i></li>
+            <li><Award kind="purple" size={18} uid={`p${s.year}`} /><span>{s.purple.player}</span><i>{s.purple.value}</i></li>
+          </ul>
+          {st && <div class="ft"><span>{st.m} matches</span><span>{st.x6} sixes</span><span>{st.h} hundreds</span></div>}
+        </a>); })}
+    </div>
+    <p class="src">Champions, finals and caps from Wikipedia’s list of IPL seasons and MyKhel; match numbers from Cricsheet.</p>
+  </section>
+</Base>

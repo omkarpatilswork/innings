@@ -1,0 +1,66 @@
+---
+import Base from '../../layouts/Base.astro';
+import { players } from '../../lib/registry';
+import { byId } from '../../data/franchises';
+const data = players.map((p) => ({
+  s: p.slug, n: p.name, c: p.countryLabel, r: p.roleLabel, b: p.born, t: p.current ? byId[p.current].short : null, col: p.current ? byId[p.current].color : null,
+  m: p.iplCareer?.m ?? (Math.max(p.careerBat?.m ?? 0, p.careerBowl?.m ?? 0) || null),
+  runs: p.iplCareer ? p.iplCareer.r : p.careerBat?.runs ?? null, avg: p.iplCareer?.avg ?? p.careerBat?.avg ?? null, sr: p.iplCareer?.sr ?? p.careerBat?.sr ?? null, six: p.iplCareer ? p.iplCareer.x6 : p.careerBat?.sixes ?? null,
+  wk: p.iplCareer ? p.iplCareer.w : p.careerBowl?.wkts ?? null, ec: p.iplCareer?.econ ?? p.careerBowl?.econ ?? null, bavg: p.iplCareer?.bavg ?? p.careerBowl?.avg ?? null, bsr: p.iplCareer?.bsr ?? p.careerBowl?.sr ?? null,
+  r26: p.season2026?.runs ?? null, sr26: p.season2026?.sr ?? null, w26: p.season2026?.wkts ?? null, e26: p.season2026?.econ ?? null,
+  fee: p.contract?.amount ?? null, feeL: p.contract ? `${p.contract.type} ${p.contract.season}` : null, val: p.valuation?.value ?? null,
+}));
+---
+<Base title="Compare players" crumbs={[['Compare']]} description="Compare up to four IPL players side by side: career, 2026 season, contracts and estimated value.">
+  <header class="page-head">
+    <div class="kicker">Side by side</div>
+    <h1 class="h1">Compare players</h1>
+    <p class="lede">Pick up to four players. The best figure in each row is marked. The link updates as you go, so you can share it.</p>
+  </header>
+  <div class="filters">
+    <input type="text" id="cmp-in" list="cmp-list" placeholder="Add a player…" aria-label="Add a player" style="width:260px" />
+    <datalist id="cmp-list">{data.map((d) => <option value={d.n} />)}</datalist>
+    <div id="cmp-chips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+    <button class="btn ghost" type="button" id="cmp-copy" style="margin-left:auto">Copy link</button>
+  </div>
+  <div class="tbl-wrap"><table class="t" id="cmp"></table></div>
+  <p class="empty" id="cmp-empty">Add two players to begin. Try Virat Kohli and Shubman Gill.</p>
+  <p class="src">IPL figures only. “—” means not in our database yet, not zero.</p>
+  <script id="cmp-data" type="application/json" set:html={JSON.stringify(data)}></script>
+  <script>
+    type D = Record<string, any>;
+    const all: D[] = JSON.parse(document.getElementById('cmp-data')!.textContent!);
+    const by = Object.fromEntries(all.map((d) => [d.s, d]));
+    const byName = Object.fromEntries(all.map((d) => [d.n.toLowerCase(), d]));
+    let sel: string[] = (new URLSearchParams(location.search).get('p') ?? '').split(',').filter((s) => by[s]).slice(0, 4);
+    if (!sel.length) { try { sel = (JSON.parse(localStorage.getItem('innings.compare') ?? '[]') as { slug: string }[]).map((x) => x.slug).filter((s) => by[s]); } catch {} }
+    const cr = (v: number) => (v >= 1 ? `₹${v.toFixed(2).replace(/\.00$/, '')} Cr` : `₹${Math.round(v * 100)} L`);
+    const rows: [string, string, 'hi' | 'lo' | null, (v: any) => string][] = [
+      ['Team (2027)', 't', null, (v) => v ?? '—'], ['Country', 'c', null, (v) => v], ['Role', 'r', null, (v) => v], ['Born', 'b', null, (v) => v ?? '—'],
+      ['IPL matches', 'm', 'hi', String], ['Runs', 'runs', 'hi', (v) => v.toLocaleString('en-IN')], ['Batting average', 'avg', 'hi', (v) => v.toFixed(2)], ['Strike rate', 'sr', 'hi', (v) => v.toFixed(2)], ['Sixes', 'six', 'hi', String],
+      ['Wickets', 'wk', 'hi', String], ['Economy', 'ec', 'lo', (v) => v.toFixed(2)], ['Bowling average', 'bavg', 'lo', (v) => v.toFixed(2)], ['Bowling strike rate', 'bsr', 'lo', (v) => v.toFixed(2)],
+      ['2026 runs', 'r26', 'hi', String], ['2026 strike rate', 'sr26', 'hi', (v) => v.toFixed(2)], ['2026 wickets', 'w26', 'hi', String], ['2026 economy', 'e26', 'lo', (v) => v.toFixed(2)],
+      ['Latest fee', 'fee', null, cr], ['Est. market value', 'val', 'hi', cr],
+    ];
+    function draw() {
+      const ps = sel.map((s) => by[s]);
+      const url = new URL(location.href); if (sel.length) url.searchParams.set('p', sel.join(',')); else url.searchParams.delete('p'); history.replaceState(null, '', url);
+      document.getElementById('cmp-chips')!.innerHTML = ps.map((p) => `<span class="tag" style="display:flex;gap:6px;align-items:center;padding:6px 8px">${p.n}<button type="button" data-rm="${p.s}" style="border:0;background:none;cursor:pointer;padding:0" aria-label="Remove ${p.n}">×</button></span>`).join('');
+      document.getElementById('cmp-empty')!.hidden = ps.length >= 2;
+      const t = document.getElementById('cmp')!;
+      if (!ps.length) { t.innerHTML = ''; return; }
+      const head = `<thead><tr><th></th>${ps.map((p) => `<th class="n" style="border-bottom-color:${p.col ?? 'var(--ink)'};border-bottom-width:3px"><a href="/players/${p.s}/" style="font:500 18px/1.2 var(--serif);text-transform:none;letter-spacing:0;color:var(--ink)">${p.n}</a></th>`).join('')}</tr></thead>`;
+      const body = rows.filter(([, k]) => ps.some((p) => p[k] != null)).map(([label, k, best, f]) => {
+        const nums = ps.map((p) => p[k]).filter((v) => typeof v === 'number');
+        const top = best && nums.length > 1 ? (best === 'hi' ? Math.max(...nums) : Math.min(...nums)) : null;
+        return `<tr><td class="small muted">${label}${k === 'fee' ? '' : ''}</td>${ps.map((p) => { const v = p[k]; const w = v != null && v === top; return `<td class="n${w ? ' strong' : ''}">${v == null ? '<span class="muted">—</span>' : f(v)}${w ? ' <span style="color:var(--red)">●</span>' : ''}${k === 'fee' && p.feeL ? `<div class="xs muted">${p.feeL}</div>` : ''}</td>`; }).join('')}</tr>`;
+      }).join('');
+      t.innerHTML = head + '<tbody>' + body + '</tbody>';
+    }
+    const inp = document.getElementById('cmp-in') as HTMLInputElement;
+    inp.addEventListener('change', () => { const d = byName[inp.value.trim().toLowerCase()]; if (d && !sel.includes(d.s)) { sel.push(d.s); if (sel.length > 4) sel.shift(); draw(); } inp.value = ''; });
+    document.getElementById('cmp-chips')!.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-rm]'); if (b) { sel = sel.filter((s) => s !== b.dataset.rm); draw(); } });
+    document.getElementById('cmp-copy')!.addEventListener('click', async (e) => { try { await navigator.clipboard.writeText(location.href); (e.target as HTMLElement).textContent = 'Copied'; } catch { prompt('Copy this link', location.href); } });
+    draw();
+  </script>
+</Base>

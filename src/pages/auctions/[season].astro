@@ -1,0 +1,162 @@
+---
+import Base from '../../layouts/Base.astro';
+import Team from '../../components/Team.astro';
+import Who from '../../components/Who.astro';
+import Jersey from '../../components/Jersey.astro';
+import Pict from '../../components/Pict.astro';
+import Award from '../../components/Award.astro';
+import Flag from '../../components/Flag.astro';
+import { fmtCr } from '../../data/auctions';
+import { byId, nameIn } from '../../data/franchises';
+import { seasons } from '../../data/seasons';
+import { P } from '../../lib/registry';
+import { AUCTIONS, bucketise, type Auction } from '../../lib/auctionData';
+
+export function getStaticPaths() { return AUCTIONS.map((a) => ({ params: { season: String(a.season) }, props: { a } })); }
+const { a } = Astro.props as { a: Auction };
+const i = AUCTIONS.indexOf(a);
+const prev = AUCTIONS[i - 1], next = AUCTIONS[i + 1];
+const tn = (t: string) => (byId[t] ? nameIn(byId[t], a.season) : { name: t, short: t });
+const usd = (x: number | null) => (x == null ? '' : x >= 1e6 ? `$${+(x / 1e6).toFixed(2)}M` : `$${Math.round(x / 1000)}K`);
+const fx = { 2008: 40, 2009: 48.7, 2010: 46, 2011: 46, 2012: 49, 2013: 53.5 }[a.season as 2008];
+const top10 = a.buys.slice(0, 10);
+const buckets = bucketise(a.buys); const bMax = Math.max(...buckets.map((b) => b.n));
+const maxTeam = a.teams[0].spend;
+const ind = a.buys.filter((b) => b.overseas === false).length, os = a.overseas, unk = a.n - ind - os;
+const mostX = a.buys.filter((b) => b.mult && b.base! >= 0.2).sort((x, y) => y.mult! - x.mult!)[0];
+const topOs = a.buys.find((b) => b.overseas === true);
+const topInd = a.buys.find((b) => b.overseas === false);
+const spender = a.teams[0];
+const showRet = a.retained.length > 0 && a.retained.length <= 60;
+const roleName: Record<string, string> = { BAT: 'Batter', WK: 'Wicketkeeper', AR: 'All-rounder', BOWL: 'Bowler' };
+const season = seasons.find((s) => s.year === a.season);
+const champ = season ? byId[season.champion] : null;
+const kindLabel = a.kind === 'Mini' ? 'Mini-auction' : a.kind === 'Mega' ? 'Mega auction' : 'The first IPL auction';
+const topTc = byId[a.top.team]?.color ?? '#1A1915';
+---
+<Base title={`IPL ${a.season} auction`} section="Auctions" crumbs={[['Auctions', '/auctions/'], [String(a.season)]]} description={`IPL ${a.season} player auction, ${a.date}, ${a.venue}: the top buys, spending by franchise, bidding wars and every purchase.`}>
+  <div class="ss-nav">
+    {prev ? <a href={`/auctions/${prev.season}/`}>← {prev.season}</a> : <span></span>}
+    <div class="ss-years">
+      {AUCTIONS.map((x) => <a href={`/auctions/${x.season}/`} aria-current={x.season === a.season ? 'page' : undefined} class:list={{ mega: x.kind !== 'Mini' }} style={`--tc:${byId[x.top.team]?.color ?? '#555'}`} title={`${x.season} · ${x.kind}`}>{String(x.season).slice(2)}</a>)}
+      <a href="/auctions/2027/" style="--tc:#A8261C" title="2027 · upcoming">27</a>
+    </div>
+    {next ? <a href={`/auctions/${next.season}/`}>{next.season} →</a> : <a href="/auctions/2027/">2027 →</a>}
+  </div>
+
+  <section class="ss-hero au-hero2" style={`--tc:${topTc};--tr:${topTc}`}>
+    <div class="ss-year" aria-hidden="true">{a.season}</div>
+    <div class="ss-hero-l">
+      <div class="kicker">{kindLabel} · {a.date} · {a.venue}</div>
+      <h1 class="ss-title">IPL {a.season} auction</h1>
+      <p class="au-lede">{a.n} players bought for <b>{fmtCr(a.spend)}</b>{a.extra?.sold && a.extra.sold > a.n ? ` (${a.extra.sold} sold in all)` : ''}.{a.record && a.season > 2008 ? ' A new IPL record bid.' : ''}{a.usd ? ' Bids were made in US dollars.' : ''}</p>
+      {champ && season && <a class="au-then" href={`/seasons/${a.season}/`}><Award kind="title" size={26} uid="ach" /><span>That season: <b>{nameIn(champ, a.season).name}</b> won the title →</span></a>}
+    </div>
+    <div class="ss-final au-top">
+      <div class="lbl">Top buy{a.record && a.season > 2008 ? ' · new record' : ''}</div>
+      <div class="au-top-who"><Jersey name={a.top.player} team={a.top.team} size={92} /><div><div class="nm">{a.top.player}</div><div class="tm"><Team id={a.top.team} season={a.season} label="full" link={false} /></div></div></div>
+      <div class="au-top-pr">{fmtCr(a.top.price)}{a.top.usd && <small>{usd(a.top.usd)}</small>}</div>
+      {a.top.base && <div class="ft">Base {fmtCr(a.top.base)}{a.top.mult ? ` · went for ${a.top.mult.toFixed(1)}× base` : ''}</div>}
+      {a.record && a.prevRecord > 0 && <div class="ft">Previous record {fmtCr(a.prevRecord)}</div>}
+    </div>
+  </section>
+
+  <section class="section ss-awards" aria-label="Headlines">
+    <div class="aw"><Team id={spender.team} season={a.season} size="lg" label="none" link={false} /><div><div class="k">Biggest spender</div><b class="aw-b">{tn(spender.team).name}</b><span class="aw-s">{fmtCr(spender.spend)} on {spender.n} player{spender.n > 1 ? 's' : ''}</span></div></div>
+    {mostX ? <div class="aw"><Jersey name={mostX.player} team={mostX.team} size={52} /><div><div class="k">Biggest bidding war</div><b class="aw-b">{mostX.player}</b><span class="aw-s">{fmtCr(mostX.base!)} → {fmtCr(mostX.price)} · {mostX.mult!.toFixed(1)}×</span></div></div>
+      : <div class="aw"><Pict k="gavel" size={44} /><div><div class="k">Bidding wars</div><span class="aw-s">Base prices not published for this auction</span></div></div>}
+    {topInd && <div class="aw"><Jersey name={topInd.player} team={topInd.team} size={52} /><div><div class="k">Top Indian buy</div><b class="aw-b">{topInd.player}</b><span class="aw-s">{fmtCr(topInd.price)} · {tn(topInd.team).short}</span></div></div>}
+    {topOs && <div class="aw"><Jersey name={topOs.player} team={topOs.team} size={52} /><div><div class="k">Top overseas buy</div><b class="aw-b">{topOs.player}</b><span class="aw-s">{fmtCr(topOs.price)} · {tn(topOs.team).short}</span></div></div>}
+  </section>
+
+  <section class="section">
+    <div class="ss-stats">
+      <div><Pict k="gavel" /><b>{a.n}</b><span>players bought</span></div>
+      <div><Pict k="coin" /><b>{a.spend >= 100 ? `₹${Math.round(a.spend)} Cr` : fmtCr(a.spend)}</b><span>total spend</span></div>
+      <div><Pict k="total" /><b>{fmtCr(a.avg)}</b><span>average buy</span></div>
+      <div><Pict k="bolt" /><b>{fmtCr(a.median)}</b><span>median buy</span></div>
+      <div><Pict k="globe" /><b>{os}</b><span>overseas players</span></div>
+      <div><Pict k="pin" /><b>{a.retained.length || '—'}</b><span>{a.season === 2008 ? 'icon players' : 'retained beforehand'}</span></div>
+    </div>
+  </section>
+
+  {a.notes.length > 0 && <section class="section au-notes">{a.notes.map((n) => <p class="note">{n}</p>)}</section>}
+
+  <section class="section">
+    <div class="section-head"><h2 class="h2">The ten biggest buys</h2><span class="small muted">winning bids</span></div>
+    <div class="hm-mvp au-top10">
+      {top10.map((b, k) => { const t = byId[b.team]; const p = P(b.player); return (
+        <a class="mv-card" href={p ? `/players/${p.slug}/` : undefined} style={`--tc:${t?.color ?? '#999'}`}>
+          <span class="rk">{k + 1}</span>
+          <div class="mv-shirt"><Jersey name={b.player} team={b.team} size={72} /></div>
+          <div class="mv-name">{b.player}</div>
+          <div class="mv-meta">{p && <Flag c={p.country} />} {b.role ? roleName[b.role] : 'Player'} · {tn(b.team).short}</div>
+          <div class="mv-val">{fmtCr(b.price)}</div>
+          <div class="mv-sal">{b.base ? `Base ${fmtCr(b.base)}${b.mult ? ` · ${b.mult.toFixed(1)}×` : ''}` : b.usd ? usd(b.usd) : ' '}</div>
+        </a>); })}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="grid g-main au-two">
+      <div>
+        <div class="section-head"><h2 class="h2">Who spent what</h2><span class="small muted">{a.teams.length} teams</span></div>
+        <div class="fsp">{a.teams.map((t) => (
+          <div class="fr">
+            <Team id={t.team} season={a.season} />
+            <div class="trk"><i style={`width:${(t.spend / maxTeam) * 100}%;background:${byId[t.team]?.color}`}></i></div>
+            <b>{fmtCr(t.spend)}</b>
+            <span class="xs muted">{t.n} player{t.n > 1 ? 's' : ''}{t.top ? ` · top ${t.top.player.split(' ').slice(-1)[0]} ${fmtCr(t.top.price)}` : ''}</span>
+          </div>))}
+        </div>
+      </div>
+      <div>
+        <div class="section-head"><h2 class="h2">What players went for</h2></div>
+        <div class="au-cols">{buckets.map((b) => <div class="c"><b>{b.n}</b><i style={`height:${bMax ? Math.max(3, (b.n / bMax) * 100) : 0}%`}></i><span>{b.l}</span></div>)}</div>
+        <div class="split" aria-label="Indian and overseas buys">
+          <div class="sbar2"><i class="ind" style={`flex:${ind}`}></i><i class="os" style={`flex:${os}`}></i>{unk > 0 && <i class="unk" style={`flex:${unk}`}></i>}</div>
+          <div class="xs"><span><i class="ind"></i>Indian {ind}</span><span><i class="os"></i>Overseas {os}</span>{unk > 0 && <span><i class="unk"></i>Unknown {unk}</span>}</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {showRet && (
+    <section class="section">
+      <div class="section-head"><h2 class="h2">{a.season === 2008 ? 'Icon players' : 'Retained before the auction'}</h2><span class="small muted">{a.retained.length} players</span></div>
+      <div class="ret-grid">{a.retained.map((r) => <div class="rt"><Who name={r.player} team={r.team} meta={byId[r.team] ? nameIn(byId[r.team], a.season).short : ''} /><b>{r.price != null ? fmtCr(r.price) : '—'}</b></div>)}</div>
+    </section>
+  )}
+
+  <section class="section">
+    <div class="section-head"><h2 class="h2">Every buy</h2><span class="small muted">{a.n} players · search, filter, sort</span></div>
+    <form class="filters" data-filters-for="buys">
+      <input type="search" name="q" placeholder="Filter by name" aria-label="Filter by name" />
+      <label>Team <select name="team"><option value="">All</option>{a.teams.map((t) => <option value={t.team}>{tn(t.team).short}</option>)}</select></label>
+      <label>Origin <select name="origin"><option value="">All</option><option value="ind">Indian</option><option value="os">Overseas</option></select></label>
+      <label>Role <select name="role"><option value="">All</option><option value="BAT">Batter</option><option value="WK">Wicketkeeper</option><option value="AR">All-rounder</option><option value="BOWL">Bowler</option></select></label>
+      <span class="count" data-count></span>
+    </form>
+    <div class="tbl-wrap"><table class="t clip" data-table id="buys"><thead><tr>
+      <th class="rank">#</th><th data-sort="text">Player</th><th data-sort="text">Bought by</th><th data-sort="text" class="hide-m">Role</th><th data-sort="num" class="n">Base</th><th data-sort="num" class="n" aria-sort="descending">Winning bid</th><th data-sort="num" class="n hide-m">× base</th>{a.usd && <th class="n hide-m">In dollars</th>}
+    </tr></thead><tbody>
+      {a.buys.map((b, k) => (
+        <tr data-team={b.team} data-origin={b.overseas ? 'os' : b.overseas === false ? 'ind' : ''} data-role={b.role ?? ''} data-q={b.player}>
+          <td class="rank">{k + 1}</td><td data-v={b.player}><Who name={b.player} team={b.team} /></td><td data-v={b.team}><Team id={b.team} season={a.season} /></td>
+          <td class="hide-m small muted">{b.role ? roleName[b.role] : '—'}</td>
+          <td class="n muted" data-v={b.base ?? 0}>{b.base ? fmtCr(b.base) : '—'}</td><td class="n strong" data-v={b.price}>{fmtCr(b.price)}</td>
+          <td class="n hide-m" data-v={b.mult ?? 0}>{b.mult ? `${b.mult.toFixed(1)}×` : '—'}</td>{a.usd && <td class="n hide-m small muted">{usd(b.usd)}{b.usdBase ? <div class="xs">base {usd(b.usdBase)}</div> : ''}</td>}
+        </tr>))}
+    </tbody></table></div>
+    {a.n > 15 && <button class="btn ghost more-btn" type="button" data-unclip="buys" data-more={`Show all ${a.n}`} data-less="Show top 15">Show all {a.n}</button>}
+    <p class="empty" id="buys-empty" hidden>No buys match.</p>
+    <p class="src">{a.usd ? `Bids in this auction were made in US dollars; rupee figures use ₹${fx}/$. ` : ''}Built from Innings’ season-by-season contract records{a.season === 2026 ? ', with the Wisden sold list for the 2026 auction' : ''}. Unsold players are not listed.{a.extra?.sold && a.extra.sold > a.n ? ` ${a.extra.sold - a.n} of the ${a.extra.sold} sales are not in our records yet.` : ''}</p>
+  </section>
+
+  <section class="section ss-links">
+    {prev ? <a href={`/auctions/${prev.season}/`} style={`--tc:${byId[prev.top.team]?.color}`}><span class="k">← Previous auction</span><b>IPL {prev.season}</b><span class="sub">Top buy {prev.top.player}, {fmtCr(prev.top.price)}</span></a> : <span></span>}
+    {season && <a href={`/seasons/${a.season}/`} style={`--tc:${champ?.color}`}><span class="k">The season that followed</span><b>IPL {a.season}</b><span class="sub">Final, table, caps and leaders</span></a>}
+    {next ? <a href={`/auctions/${next.season}/`} style={`--tc:${byId[next.top.team]?.color}`}><span class="k">Next auction →</span><b>IPL {next.season}</b><span class="sub">Top buy {next.top.player}, {fmtCr(next.top.price)}</span></a>
+      : <a href="/auctions/2027/" style="--tc:#A8261C"><span class="k">Next auction →</span><b>IPL 2027</b><span class="sub">16 December 2026 · preview</span></a>}
+  </section>
+</Base>

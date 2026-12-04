@@ -1,0 +1,86 @@
+---
+import Base from '../../layouts/Base.astro';
+import Team from '../../components/Team.astro';
+import Award from '../../components/Award.astro';
+import { active, defunct, nameIn, byId } from '../../data/franchises';
+import { purse2027, retained2027 } from '../../data/squads';
+import { history, staff2027 } from '../../data/teamHistory';
+import { eraFor } from '../../data/kitEras';
+import { fmtCr } from '../../data/auctions';
+import { teamAllTime } from '../../lib/stats';
+const order = [...active].sort((a, b) => b.titles.length - a.titles.length || b.runnersUp.length - a.runnersUp.length);
+const playoffs = (id: string) => (history[id] ?? []).filter((r) => ['C', 'RU', 'PO', 'SF'].includes(r.res)).length;
+const maxPO = Math.max(...active.map((f) => playoffs(f.id)));
+const Y0 = 2008, Y1 = 2026, span = Y1 - Y0 + 1;
+const all = [...order, ...defunct];
+const totalTitles = active.reduce((t, f) => t + f.titles.length, 0);
+---
+<Base title="Teams" section="Teams" crumbs={[['Teams']]} description="All 15 IPL franchises, current and defunct: titles, finals, playoff runs, kits, coaches and 2027 purses.">
+  <header class="page-head tm-head">
+    <div class="kicker">Franchises · 2008–2027</div>
+    <h1 class="h-display">Fifteen franchises</h1>
+    <p class="lede">Ten in the league today, five that came and went. {totalTitles} of the 19 titles belong to current teams; Deccan Chargers won the other. Renamed teams keep their history: Delhi Daredevils are Delhi Capitals, Kings XI Punjab are Punjab Kings.</p>
+  </header>
+
+  <section class="section">
+    <div class="tm-grid">
+      {order.map((f) => { const st = staff2027[f.id]; const at = teamAllTime(f.id); return (
+        <a class="tm-card" href={`/teams/${f.slug}/`} style={`--tc:${f.color};--tk:${f.ink}`}>
+          <div class="tm-band">
+            <span class="crest"><Team id={f.id} size="lg" label="none" link={false} /></span>
+            <span class="big">{f.short}</span>
+          </div>
+          <div class="tm-body">
+            <div class="nm">{f.name}</div>
+            <div class="sub">{f.city} · since {f.firstSeason}</div>
+            <div class="cups">{f.titles.length ? f.titles.map((y, i) => <span title={`Champions ${y}`}><Award kind="title" size={26} uid={`c${f.id}${i}`} /><b>{String(y).slice(2)}</b></span>) : <span class="none">Still chasing a first title</span>}</div>
+            <dl>
+              <div><dt>Finals</dt><dd>{f.titles.length + f.runnersUp.length}</dd></div>
+              <div><dt>Playoffs</dt><dd>{playoffs(f.id)}</dd></div>
+              <div><dt>Purse left</dt><dd>{fmtCr(purse2027[f.id])}</dd></div>
+            </dl>
+            <div class="lead">{at.runs && <span>Most runs: <b>{at.runs[0]}</b> {at.runs[1].toLocaleString('en-IN')}</span>}{at.wkts && <span>Most wickets: <b>{at.wkts[0]}</b> {at.wkts[1]}</span>}</div>
+            {st && <div class="cc">Captain <b>{st.captain ?? 'TBC'}</b> · Coach <b>{st.coach}</b></div>}
+          </div>
+        </a>); })}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2 class="h2">Franchise timelines</h2><div class="tl-key"><span><i class="c"></i>Champions</span><span><i class="ru"></i>Runners-up</span><span><i class="po"></i>Playoffs</span><span><i class="on"></i>Group stage</span><span><i class="sus"></i>Suspended</span></div></div>
+    <div class="tl">
+      <div class="tl-axis"><span></span><div>{Array.from({ length: span }, (_, i) => <i>{(i + Y0) % 2 === 0 ? `'${String(i + Y0).slice(2)}` : ''}</i>)}</div></div>
+      {all.map((f) => (
+        <div class="tl-row" style={`--tc:${f.color}`}>
+          <a class="tl-name" href={`/teams/${f.slug}/`}><Team id={f.id} label="none" link={false} /><span>{f.short}</span></a>
+          <div class="tl-track">
+            {Array.from({ length: span }, (_, i) => { const y = i + Y0; const r = (history[f.id] ?? []).find((x) => x.year === y); const played = f.seasons.includes(y);
+              return <i class:list={[{ on: played, sus: r?.res === 'SUS', c: r?.res === 'C', ru: r?.res === 'RU', po: r?.res === 'PO' || r?.res === 'SF' }]} title={played ? `${y}: ${nameIn(f, y).name}${r?.res === 'C' ? ' · champions' : r?.res === 'RU' ? ' · runners-up' : r?.res === 'PO' || r?.res === 'SF' ? ' · playoffs' : ''}` : r?.res === 'SUS' ? `${y}: suspended` : ''}></i>; })}
+          </div>
+        </div>))}
+    </div>
+    <p class="src">Each square is a season. Hover for the name the franchise played under. CSK and RR were suspended in 2016–17; Rising Pune Supergiant and Gujarat Lions played those two seasons.</p>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2 class="h2">Playoff appearances</h2><span class="small muted">titles in gold</span></div>
+    <div class="po-bars">
+      {[...active].sort((a, b) => playoffs(b.id) - playoffs(a.id) || b.titles.length - a.titles.length).map((f) => (
+        <div class="pb"><Team id={f.id} label="none" /><span class="nm">{f.short}</span>
+          <span class="tr"><i style={`width:${(playoffs(f.id) / maxPO) * 100}%;background:${f.color}`}></i><i class="gold" style={`width:${(f.titles.length / maxPO) * 100}%`}></i></span>
+          <b>{playoffs(f.id)}</b><span class="xs muted">{f.titles.length} title{f.titles.length === 1 ? '' : 's'}</span></div>))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2 class="h2">Gone but not forgotten</h2><span class="small muted">defunct franchises</span></div>
+    <div class="df-grid">
+      {defunct.map((f) => (
+        <a class="df" href={`/teams/${f.slug}/`} style={`--tc:${f.color}`}>
+          <Team id={f.id} size="lg" label="none" link={false} />
+          <div><div class="nm">{f.name}</div><div class="sub">{f.firstSeason === f.lastSeason ? f.firstSeason : `${f.firstSeason}–${f.lastSeason}`} · {f.city}</div>
+            <div class="xs muted">{f.titles.length ? `Champions ${f.titles.join(', ')}. ` : f.runnersUp.length ? `Runners-up ${f.runnersUp.join(', ')}. ` : ''}{f.note}</div></div>
+        </a>))}
+    </div>
+  </section>
+</Base>

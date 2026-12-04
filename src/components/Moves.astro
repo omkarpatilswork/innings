@@ -1,0 +1,53 @@
+---
+// Transfermarkt-style arrivals / departures: jersey, player, other club, fee.
+import Who from './Who.astro';
+import Team from './Team.astro';
+import { P } from '../lib/registry';
+import { fmtCr } from '../data/auctions';
+import type { Move } from '../lib/seasonSquad';
+interface Props { arrivals: Move[]; departures: Move[]; team: string; season: number }
+const { arrivals, departures, team, season } = Astro.props;
+const N = 8;
+const fee = (m: Move) => (m.fee == null ? null : fmtCr(m.fee));
+const how = (m: Move, dir: 'in' | 'out') => {
+  if (dir === 'in') return m.how === 'Auction' ? 'auction' : m.how === 'Trade' ? 'trade' : m.how === 'Retained' ? ((team === 'gt' || team === 'lsg') && season === 2022 ? 'pre-auction pick' : 'retained') : m.how === 'Replacement' ? 'replacement' : m.how === 'Draft' ? 'draft pick' : m.how.toLowerCase();
+  return m.club ? (m.how === 'Trade' ? 'trade' : m.how === 'Auction' ? 'sold at auction' : m.how.toLowerCase()) : m.how === 'Retired' ? 'retired' : 'released';
+};
+const blocks = [
+  { k: 'in' as const, h: 'Arrivals', list: arrivals, empty: 'No new players.' },
+  { k: 'out' as const, h: 'Departures', list: departures, empty: 'Nobody left.' },
+];
+---
+<div class="moves">
+  {blocks.map((b) => (
+    <div>
+      <h3>{b.h} <span style="opacity:.6;font-weight:400">· {b.list.length}</span></h3>
+      {b.list.length ? (
+        <>
+          <table class="t compact"><tbody>
+            {b.list.slice(0, N).map((m) => (
+              <tr>
+                <td><Who name={m.player} team={b.k === 'in' ? team : (m.club ?? team)} meta={`${P(m.player)?.roleLabel ?? 'Player'} · ${how(m, b.k)}`} /></td>
+                <td class="small" style="white-space:nowrap">{m.club ? <Team id={m.club} /> : <span class="tag">{b.k === 'in' ? (m.note ?? 'Unsigned') : how(m, b.k) === 'retired' ? 'Retired' : 'Released'}</span>}</td>
+                <td class="fee">{fee(m) ?? <span class="muted small">n/a</span>}{b.k === 'out' && !m.club && m.fee != null && <div class="xs muted" style="font-family:var(--sans)">last salary</div>}</td>
+              </tr>))}
+          </tbody></table>
+          {b.list.length > N && (
+            <details>
+              <summary>All {b.k === 'in' ? 'arrivals' : 'departures'} ({b.list.length}) ›</summary>
+              <table class="t compact"><tbody>
+                {b.list.slice(N).map((m) => (
+                  <tr>
+                    <td><Who name={m.player} team={b.k === 'in' ? team : (m.club ?? team)} meta={`${P(m.player)?.roleLabel ?? 'Player'} · ${how(m, b.k)}`} /></td>
+                    <td class="small" style="white-space:nowrap">{m.club ? <Team id={m.club} /> : <span class="tag">{b.k === 'in' ? (m.note ?? 'Unsigned') : how(m, b.k) === 'retired' ? 'Retired' : 'Released'}</span>}</td>
+                    <td class="fee">{fee(m) ?? <span class="muted small">n/a</span>}</td>
+                  </tr>))}
+              </tbody></table>
+            </details>
+          )}
+        </>
+      ) : <p class="empty">{b.empty}</p>}
+    </div>
+  ))}
+</div>
+<p class="src">Arrivals: the fee is what {season} paid him here (auction price, trade fee or retention). Departures: the club he joined and his fee there, or his last salary here if he was released. {season === 2027 ? 'Trade fees: Business Today, 17 Nov 2026.' : 'Built from each player’s fee history.'}</p>

@@ -1,0 +1,11 @@
+---
+import TeamPage from '../../../components/TeamPage.astro';
+import { franchises, type Franchise } from '../../../data/franchises';
+export function getStaticPaths() {
+  return franchises.flatMap((f) => Array.from({ length: 20 }, (_, i) => 2027 - i)
+    .filter((y) => (y === 2027 ? f.lastSeason === null : f.seasons.includes(y)))
+    .map((y) => ({ params: { slug: f.slug, season: String(y) }, props: { f, y } })));
+}
+const { f, y } = Astro.props as { f: Franchise; y: number };
+---
+<TeamPage f={f} view={y} />

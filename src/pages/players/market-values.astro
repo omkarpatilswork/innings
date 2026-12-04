@@ -1,0 +1,50 @@
+---
+import Base from '../../layouts/Base.astro';
+import Who from '../../components/Who.astro';
+import Team from '../../components/Team.astro';
+import Flag from '../../components/Flag.astro';
+import { valued } from '../../lib/registry';
+import { MODEL } from '../../lib/value';
+import { fmtCr } from '../../data/auctions';
+import { fmtPay } from '../../lib/salary';
+import { active } from '../../data/franchises';
+const list = valued.filter((p) => p.statusKind !== 'past');
+const total = list.reduce((t, p) => t + p.valuation!.value, 0);
+---
+<Base title="Most valuable players" section="Players" crumbs={[['Players', '/players/'], ['Market values']]} description="The most valuable IPL players by estimated market value, with age, nationality, club and salary.">
+  <header class="page-head">
+    <div class="kicker">Innings market value · updated {MODEL.asOf}</div>
+    <h1 class="h1">Most valuable players</h1>
+    <p class="lede">What each player would cost at an IPL auction today. It combines 2026 form, age, how hard teams bid at the last auction, role scarcity and the latest fee. {list.length} players valued, worth {fmtCr(total)} in total.</p>
+  </header>
+  <form class="filters" data-filters-for="mv">
+    <input type="search" name="q" placeholder="Filter by name" aria-label="Filter by name" />
+    <label>Club <select name="team"><option value="">All</option>{active.map((f) => <option value={f.id}>{f.short}</option>)}<option value="none">Not in a squad</option></select></label>
+    <label>Role <select name="role"><option value="">All</option><option value="BAT">Batter</option><option value="WK">Wicketkeeper</option><option value="AR">All-rounder</option><option value="BOWL">Bowler</option></select></label>
+    <label>Origin <select name="origin"><option value="">All</option><option value="ind">Indian</option><option value="os">Overseas</option></select></label>
+    <label>Age <select name="age"><option value="">All</option><option value="u23">Under 23</option><option value="23-29">23–29</option><option value="30p">30 and over</option></select></label>
+    <span class="count" data-count></span>
+  </form>
+  <div class="tbl-wrap"><table class="t" id="mv" data-table><thead><tr>
+    <th class="rank">#</th><th data-sort="text">Player</th><th data-sort="num" class="n">Age</th><th>Nat.</th><th data-sort="text">Club</th>
+    <th data-sort="num" class="n hide-m">Salary 2027</th><th data-sort="num" class="n" aria-sort="descending">Market value</th>
+  </tr></thead><tbody>
+    {list.map((p, i) => { const a = p.born ? 2026 - p.born : null; return (
+      <tr data-team={p.current ?? 'none'} data-role={p.role ?? ''} data-origin={p.overseas ? 'os' : 'ind'}
+          data-age={a == null ? '' : a < 23 ? 'u23' : a < 30 ? '23-29' : '30p'} data-q={`${p.name} ${p.aliases.join(' ')}`}>
+        <td class="rank">{i + 1}</td><td data-v={p.name}><Who name={p.name} meta={p.roleLabel} /></td>
+        <td class="n" data-v={a ?? ''}>{a ?? '—'}</td><td><Flag c={p.country} /></td>
+        <td data-v={p.current ?? 'zz'}>{p.current ? <Team id={p.current} /> : <span class="tag amber">Released</span>}</td>
+        <td class="n hide-m" data-v={p.salaryNow?.amount ?? ''}>{p.salaryNow ? fmtPay(p.salaryNow) : '—'}</td>
+        <td class="n strong" data-v={p.valuation!.value} style="font-size:15px">{fmtCr(p.valuation!.value)}</td>
+      </tr>); })}
+  </tbody></table></div>
+  <p class="empty" id="mv-empty" hidden>No players match.</p>
+  <section class="section">
+    <div class="section-head"><h2 class="h2">The formula in one line</h2><a class="more" href="/about/#valuation">Full method</a></div>
+    <p style="font:400 19px/1.5 var(--serif);max-width:70ch;padding-top:14px">
+      Market value = (55% × 2026 performance + 45% × latest fee or auction bid) × age curve × role scarcity × overseas factor × bidding-demand premium × availability — and never below the player’s 2027 salary.
+    </p>
+    <p class="src">Open any player to see each step with numbers.</p>
+  </section>
+</Base>

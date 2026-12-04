@@ -1,0 +1,17 @@
+---
+// Team monogram (official logo hotlinked when available; monogram underneath as fallback)
+import { byId, nameIn } from '../data/franchises';
+interface Props { id: string; size?: 'sm' | 'md' | 'lg'; label?: 'short' | 'full' | 'none'; season?: number; link?: boolean }
+const { id, size, label = 'short', season, link = true } = Astro.props;
+const f = byId[id];
+const n = f && season ? nameIn(f, season) : f ? { name: f.name, short: f.short } : null;
+---
+{f && (
+  <span class="teamtag">
+    <span class={`mono ${size ?? ''}`} style={`--c:${f.color};--k:${f.ink}`} aria-hidden="true">
+      {n!.short}
+      {f.logo && size !== 'sm' && <img src={f.logo} alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()" />}
+    </span>
+    {label !== 'none' && (link ? <a href={`/teams/${f.slug}/`}>{label === 'full' ? n!.name : n!.short}</a> : <span>{label === 'full' ? n!.name : n!.short}</span>)}
+  </span>
+)}
