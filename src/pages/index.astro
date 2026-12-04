@@ -5,7 +5,7 @@ import Who from '../components/Who.astro';
 import Jersey from '../components/Jersey.astro';
 import Award from '../components/Award.astro';
 import Pict from '../components/Pict.astro';
-import { active, byId, defunct, nameIn } from '../data/franchises';
+import { active, byId, defunct, nameIn, byTitles } from '../data/franchises';
 import { seasons } from '../data/seasons';
 import { trades2027, purse2027, retained2027, released2027 } from '../data/squads';
 import { careers } from '../lib/stats';
@@ -27,7 +27,7 @@ const topWk = [...CC].sort((a, b) => b.a.w - a.a.w)[0];
 const latest = seasons[seasons.length - 1];
 const champ = byId[latest.champion];
 const titlesBy = Object.fromEntries(active.map((f) => [f.id, f.titles.length]));
-const ordered = [...active].sort((a, b) => b.titles.length - a.titles.length || a.firstSeason - b.firstSeason);
+const ordered = byTitles(active);
 const mvp = valued.filter((p) => p.current).slice(0, 6);
 const daysTo = Math.round((Date.UTC(2026, 11, 16) - Date.UTC(2026, 11, 4)) / 864e5);
 const topTier = auctionList.filter((r) => r.base === 200);
@@ -313,11 +313,16 @@ const youngest = valued.filter((p) => p.current && p.born).sort((a, b) => b.born
     const go = (k: number, user = false) => {
       i = (k + slides.length) % slides.length;
       track.style.transform = `translateX(${-i * 100}%)`;
+      fit();
       slides.forEach((s, n) => { s.classList.toggle('on', n === i); s.setAttribute('aria-hidden', String(n !== i)); s.tabIndex = n === i ? 0 : -1; });
       [...tabs.children].forEach((t, n) => { t.setAttribute('aria-selected', String(n === i)); t.classList.remove('run'); if (n === i && playing) { void (t as HTMLElement).offsetWidth; t.classList.add('run'); } });
       if (now) now.textContent = String(i + 1).padStart(2, '0');
       if (user) restart();
     };
+    // Each slide keeps its own height, so a short slide does not leave empty space under it on phones.
+    function fit() { track.style.height = `${slides[i].offsetHeight}px`; }
+    window.addEventListener('resize', fit);
+    if (document.fonts) document.fonts.ready.then(fit);
     const restart = () => { clearInterval(timer); if (playing) timer = window.setInterval(() => go(i + 1), DUR); };
     const setPlaying = (v: boolean) => { playing = v; root.classList.toggle('paused', !v); play.textContent = v ? '❚❚' : '▶'; play.setAttribute('aria-label', v ? 'Pause the carousel' : 'Play the carousel'); play.title = v ? 'Pause' : 'Play'; go(i); restart(); };
     play.addEventListener('click', () => setPlaying(!playing));

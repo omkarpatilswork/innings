@@ -2,22 +2,33 @@
 // Honours row for a franchise header. Icons are generic, original drawings (not replicas of real trophies).
 import { seasons } from '../data/seasons';
 import { clt20 } from '../data/honours';
-interface Props { team: string; titles: number[]; runnersUp: number[] }
-const { team, titles, runnersUp } = Astro.props;
+// With `season`, the row shows only that season's honours: title or final, Orange / Purple Cap (with the player), CLT20.
+interface Props { team: string; titles: number[]; runnersUp: number[]; season?: number }
+const { team, titles, runnersUp, season } = Astro.props;
+const S = season ? seasons.find((s) => s.year === season) : null;
 const orange = seasons.filter((s) => s.orange.team === team).length;
 const purple = seasons.filter((s) => s.purple.team === team).length;
 const c20 = clt20.filter((c) => c.winner === team);
 const oc = seasons.filter((s) => s.orange.team === team).map((s) => `${s.year} · ${s.orange.player} (${s.orange.value})`);
 const pc = seasons.filter((s) => s.purple.team === team).map((s) => `${s.year} · ${s.purple.player} (${s.purple.value})`);
-const items = [
+const allItems = [
   { k: 'cup', n: titles.length, t: 'IPL titles', head: 'IPL champions', lines: titles.map(String), none: 'No IPL titles yet' },
   { k: 'clt', n: c20.length, t: 'CLT20', head: 'Champions League T20', lines: c20.map((c) => String(c.year)), none: 'No Champions League T20 titles (2009–14)' },
   { k: 'cap', n: orange, t: 'Orange Caps', head: 'Orange Cap (most runs)', lines: oc, none: 'No Orange Cap winners', fill: '#E8812A' },
   { k: 'cap', n: purple, t: 'Purple Caps', head: 'Purple Cap (most wickets)', lines: pc, none: 'No Purple Cap winners', fill: '#6A3D9A' },
   { k: 'medal', n: runnersUp.length, t: 'Runners-up', head: 'Lost finals', lines: runnersUp.map(String), none: 'No lost finals' },
 ];
+const seasonItems = S ? [
+  titles.includes(season!) && { k: 'cup', n: 1, t: `IPL ${season} champions`, head: `IPL champions ${season}`, lines: [String(season)], none: '' },
+  runnersUp.includes(season!) && { k: 'medal', n: 1, t: `${season} runners-up`, head: `Lost the ${season} final`, lines: [String(season)], none: '' },
+  S.orange.team === team && { k: 'cap', n: 1, t: `Orange Cap · ${S.orange.player}`, head: `Orange Cap ${season}`, lines: [`${S.orange.player} · ${S.orange.value} runs`], none: '', fill: '#E8812A' },
+  S.purple.team === team && { k: 'cap', n: 1, t: `Purple Cap · ${S.purple.player}`, head: `Purple Cap ${season}`, lines: [`${S.purple.player} · ${S.purple.value} wickets`], none: '', fill: '#6A3D9A' },
+  c20.some((c) => c.year === season) && { k: 'clt', n: 1, t: `CLT20 ${season}`, head: 'Champions League T20', lines: [String(season)], none: '' },
+].filter(Boolean) as typeof allItems : null;
+const items = seasonItems ?? allItems;
 ---
-<div class="trophies" aria-label="Honours">
+<div class:list={['trophies', { season: !!S }]} aria-label={S ? `Honours in ${season}` : 'Honours'}>
+  {S && !items.length && <p class="trophies-none">No trophies or caps in {season}.</p>}
   {items.map((i) => (
     <span class={`trophy ${i.n ? '' : 'off'}`} tabindex="0" aria-label={`${i.head}: ${i.lines.length ? i.lines.join(', ') : i.none}`}>
       {i.k === 'cup' && (
@@ -32,7 +43,7 @@ const items = [
       {i.k === 'medal' && (
         <svg viewBox="0 0 44 52" aria-hidden="true"><path d="M15 4h6l3 14h-6zM29 4h-6l-3 14h6z" fill="#8E8A80" stroke="#1A1915" stroke-width="1.2"/><circle cx="22" cy="32" r="12" fill="#C8C6C0" stroke="#1A1915" stroke-width="1.5"/><text x="22" y="37" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#1A1915">2</text></svg>
       )}
-      <span class="n">{i.n}</span>
+      {!S && <span class="n">{i.n}</span>}
       <span class="t">{i.t}</span>
       <span class="tip" role="tooltip"><b>{i.head}</b>{i.lines.length ? (i.k === 'cup' || i.k === 'clt' || i.k === 'medal' ? i.lines.join(' · ') : i.lines.map((l) => <div>{l}</div>)) : i.none}</span>
     </span>

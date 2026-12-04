@@ -25,7 +25,7 @@ const franchise = Object.values(allBuys.reduce((m, b) => {
   r.n++; r.spend += b.price; r.seasons.add(b.season); if (b.price > r.top.price) r.top = b; return m;
 }, {} as Record<string, { team: string; n: number; spend: number; top: (typeof allBuys)[number]; seasons: Set<number> }>)).sort((a, b) => b.spend - a.spend);
 const maxF = franchise[0].spend;
-const daysTo = Math.max(0, Math.round((Date.UTC(2026, 11, 16) - Date.UTC(2026, 10, 22)) / 864e5));
+const daysTo = Math.max(0, Math.round((Date.UTC(2026, 11, 16) - Date.UTC(2026, 11, 4)) / 864e5));
 const purseLeft = Object.values(purse2027).reduce((x, y) => x + y, 0);
 const records = AUCTIONS.filter((a) => a.record);
 const maxRec = Math.max(...records.map((a) => a.top.price));
@@ -53,10 +53,10 @@ const line = AUCTIONS.map((a, i) => `${i ? 'L' : 'M'}${xc(i).toFixed(1)},${yT(a.
     <a class="au-next" href="/auctions/2027/">
       <span class="tag red">Next auction</span>
       <span class="t">IPL 2027 auction</span>
-      <span class="d">16 December 2026 · Goa</span>
-      <span class="cd"><b>{daysTo}</b> days to go</span>
-      <span class="p">{fmtCr(purseLeft)} left across 10 purses</span>
-      <span class="go">Preview the auction →</span>
+      <span class="d">16 December 2026 · ITC Grand Goa · 11:00 IST</span>
+      <span class="cd"><b data-days-to="2026-12-16T11:00:00+05:30">{daysTo}</b> days to go</span>
+      <span class="p">282 players on the auction list · {fmtCr(purseLeft)} left across 10 purses</span>
+      <span class="go">See the auction list →</span>
     </a>
   </section>
 

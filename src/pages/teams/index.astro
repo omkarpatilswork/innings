@@ -2,13 +2,13 @@
 import Base from '../../layouts/Base.astro';
 import Team from '../../components/Team.astro';
 import Award from '../../components/Award.astro';
-import { active, defunct, nameIn, byId } from '../../data/franchises';
+import { active, defunct, nameIn, byId, byTitles } from '../../data/franchises';
 import { purse2027, retained2027 } from '../../data/squads';
 import { history, staff2027 } from '../../data/teamHistory';
 import { eraFor } from '../../data/kitEras';
 import { fmtCr } from '../../data/auctions';
 import { teamAllTime } from '../../lib/stats';
-const order = [...active].sort((a, b) => b.titles.length - a.titles.length || b.runnersUp.length - a.runnersUp.length);
+const order = byTitles(active);
 const playoffs = (id: string) => (history[id] ?? []).filter((r) => ['C', 'RU', 'PO', 'SF'].includes(r.res)).length;
 const maxPO = Math.max(...active.map((f) => playoffs(f.id)));
 const Y0 = 2008, Y1 = 2026, span = Y1 - Y0 + 1;
