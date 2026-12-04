@@ -1,5 +1,6 @@
 ---
-// Team monogram (official logo hotlinked when available; monogram underneath as fallback)
+// Team crest: the self-hosted team logo. The colour monogram is used only for a team with no logo file,
+// or if the file fails to load — never both at once.
 import { byId, nameIn } from '../data/franchises';
 interface Props { id: string; size?: 'sm' | 'md' | 'lg'; label?: 'short' | 'full' | 'none'; season?: number; link?: boolean }
 const { id, size, label = 'short', season, link = true } = Astro.props;
@@ -8,10 +9,9 @@ const n = f && season ? nameIn(f, season) : f ? { name: f.name, short: f.short }
 ---
 {f && (
   <span class="teamtag">
-    <span class={`mono ${size ?? ''}`} style={`--c:${f.color};--k:${f.ink}`} aria-hidden="true">
-      {n!.short}
-      {f.logo && size !== 'sm' && <img src={f.logo} alt="" loading="lazy" onload="this.classList.add('ok')" onerror="this.remove()" />}
-    </span>
+    {f.logo
+      ? <span class={`mono logo ${size ?? ''}`} style={`--c:${f.color};--k:${f.ink}`} title={n!.name}><img src={f.logo} alt={label === 'none' ? n!.name : ''} width="64" height="64" loading="lazy" decoding="async" onerror={`this.parentNode.classList.remove('logo');this.parentNode.textContent='${n!.short}'`} /></span>
+      : <span class={`mono ${size ?? ''}`} style={`--c:${f.color};--k:${f.ink}`} aria-hidden="true">{n!.short}</span>}
     {label !== 'none' && (link ? <a href={`/teams/${f.slug}/`}>{label === 'full' ? n!.name : n!.short}</a> : <span>{label === 'full' ? n!.name : n!.short}</span>)}
   </span>
 )}

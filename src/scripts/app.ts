@@ -265,3 +265,6 @@ $$('[data-tipchart]').forEach((fig) => {
   $$('[data-tip]', fig).forEach((r) => { r.addEventListener('mouseenter', () => show(r)); r.addEventListener('focus', () => show(r)); });
   fig.addEventListener('mouseleave', () => (tip.hidden = true));
 });
+
+// ── Live "days to go" for the 2027 auction (server value is a fallback) ──
+document.querySelectorAll<HTMLElement>('[data-days-to]').forEach((el) => { const ms = Date.parse(el.dataset.daysTo!) - Date.now(); if (!Number.isNaN(ms)) el.textContent = String(Math.max(0, Math.ceil(ms / 864e5))); });

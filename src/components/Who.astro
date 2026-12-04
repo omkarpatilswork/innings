@@ -1,15 +1,20 @@
 ---
 // Player cell: kit-colour jersey (number + initials) + linked name + one line of context.
+// Optional badges after the name: C = that season's captain; orange / purple = he won that cap that season.
 import { playerByName } from '../lib/registry';
 import Jersey from './Jersey.astro';
-interface Props { name: string; meta?: string; team?: string | null }
-const { name, meta, team } = Astro.props;
+type Badge = 'C' | 'orange' | 'purple';
+interface Props { name: string; meta?: string; team?: string | null; badges?: Badge[]; season?: number }
+const { name, meta, team, badges = [], season } = Astro.props;
 const p = playerByName[name];
+const capTitle = (b: Badge) => (b === 'C' ? `Captain${season ? ` in ${season}` : ''}` : `${b === 'orange' ? 'Orange' : 'Purple'} Cap${season ? ` ${season}` : ''}`);
 ---
 <div class="who">
   <Jersey name={name} team={team} />
   <div>
-    {p ? <a href={`/players/${p.slug}/`}>{name}</a> : <span class="strong">{name}</span>}
+    <span class="who-n">{p ? <a href={`/players/${p.slug}/`}>{name}</a> : <span class="strong">{name}</span>}{badges.map((b) => b === 'C'
+      ? <span class="cap-c" title={capTitle(b)} aria-label={capTitle(b)}>C</span>
+      : <svg class="cap-ic" viewBox="0 0 44 40" role="img" aria-label={capTitle(b)}><title>{capTitle(b)}</title><path d="M6 26c0-11 6-18 15-18s14 7 14 16v2z" fill={b === 'orange' ? '#E8812A' : '#6A3D9A'} stroke="#1A1915" stroke-width="2"/><path d="M35 26c-9 0-21 1-29 0-2 0-3 3 0 4 8 2 22 1 33-1 2-1 1-3-4-3z" fill={b === 'orange' ? '#E8812A' : '#6A3D9A'} stroke="#1A1915" stroke-width="2"/></svg>)}</span>
     {(meta ?? (p ? `${p.countryLabel} · ${p.roleLabel}` : '')) && <div class="meta">{meta ?? `${p!.countryLabel} · ${p!.roleLabel}`}</div>}
   </div>
 </div>

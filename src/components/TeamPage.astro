@@ -117,6 +117,11 @@ const seasonStaff = season ? staffRow(season) : null;
 const title = isMain ? f.name : `${f.name} · ${season === 2027 ? '2027 squad' : `IPL ${season}`}`;
 const crumbs: [string, string?][] = isMain ? [['Teams', '/teams/'], [f.name]] : [['Teams', '/teams/'], [f.name, `/teams/${f.slug}/`], [String(season)]];
 const statCell = (label: string, l?: Lead | Lead[] | null, unit = '') => ({ label, l: Array.isArray(l) ? l : l ? [l] : [], unit });
+// Season badges: the main captain gets a C; Orange / Purple Cap winners for this team get the cap.
+const capOf = season ? (season === 2027 ? st?.captain ?? null : rowFor(f.id, season)?.captains[0] ?? null) : null;
+const seasonCaps = season && season <= 2026 ? capsIn(season) : { o: null, p: null };
+const capBadges = (n: string) => [...(seasonCaps.o?.player === n ? ['orange' as const] : []), ...(seasonCaps.p?.player === n ? ['purple' as const] : [])];
+const badgesFor = (n: string) => [...(capOf === n ? ['C' as const] : []), ...capBadges(n)];
 ---
 <Base title={title} section="Teams" crumbs={crumbs} description={`${f.name}: squad with salaries and market values, season finishes, captains, coaches, kits, honours and transfers.`}>
   <header class="club">
@@ -128,7 +133,7 @@ const statCell = (label: string, l?: Lead | Lead[] | null, unit = '') => ({ labe
     <div>
       <div class="kicker">{isActive ? `${f.city} · since ${f.firstSeason}` : `Defunct · ${f.firstSeason}–${f.lastSeason}`}</div>
       <h1 class="h1" style="margin:4px 0 16px">{season && season <= 2026 ? nameIn(f, season).name : f.name}{!isMain && <span class="muted" style="font-size:.55em;margin-left:10px">{season === 2027 ? '2027' : season}</span>}</h1>
-      <Trophies team={f.id} titles={f.titles} runnersUp={f.runnersUp} />
+      <Trophies team={f.id} titles={f.titles} runnersUp={f.runnersUp} season={season && season <= 2026 ? season : undefined} />
       <div class="facts2">
         {row && <div><span>Finish:</span> <b>{row.res === 'SUS' ? 'Suspended' : `${row.rank ? ordinal(row.rank) + ' · ' : ''}${resLabel(row)}`}</b></div>}
         {row && row.league && <div><span>League stage:</span> <b>{ordinal(row.league)}</b></div>}
@@ -255,7 +260,7 @@ const statCell = (label: string, l?: Lead | Lead[] | null, unit = '') => ({ labe
               <tr data-role={p?.role ?? ''} data-origin={p?.overseas ? 'os' : 'ind'} style={g ? 'opacity:.62' : ''}>
                 <td class="rank hide-m">{i + 1}</td>
                 <td data-v={r.player}>
-                  <Who name={r.player} team={f.id} meta={`${p?.roleLabel ?? 'Player'}${r.how === 'Traded in' ? ` · traded in from ${byId[r.from!]?.short}` : ''}${g ? ` · ${r.how.toLowerCase()}${r.to ? ` to ${byId[r.to].short}` : ''}` : ''}${nx && nx.how !== 'Retained' && nx.how !== 'Unconfirmed' ? ` · ${nx.how.toLowerCase()} after 2026${nx.to ? ` (${byId[nx.to].short})` : ''}` : ''}`} />
+                  <Who name={r.player} team={f.id} season={season} badges={g ? [] : badgesFor(r.player)} meta={`${p?.roleLabel ?? 'Player'}${r.how === 'Traded in' ? ` · traded in from ${byId[r.from!]?.short}` : ''}${g ? ` · ${r.how.toLowerCase()}${r.to ? ` to ${byId[r.to].short}` : ''}` : ''}${nx && nx.how !== 'Retained' && nx.how !== 'Unconfirmed' ? ` · ${nx.how.toLowerCase()} after 2026${nx.to ? ` (${byId[nx.to].short})` : ''}` : ''}`} />
                 </td>
                 <td class="n hide-m" data-v={a ?? ''}>{a ?? '—'}</td>
                 <td>{p && <Flag c={p.country} />}</td>
@@ -270,7 +275,7 @@ const statCell = (label: string, l?: Lead | Lead[] | null, unit = '') => ({ labe
       <p class="empty" id="sq-empty" hidden>No players match.</p>
       <p class="src">
         {season === 2027 ? 'Squad: post-retention list, 17 Nov 2026 (Wisden); 2027 trade fees from Business Today.' : `Squad rebuilt from each player’s IPL fee history (retentions, auctions and trades listed for ${season}); players who appeared in a ${season} match but have no fee in our sources are added from Cricsheet match data, with the fee shown as a dash.`}
-        {' '}“Since” = first season of the current unbroken stint here. Jerseys show the 2026 shirt number where one is listed. Market value = Innings market value today, not a salary.
+        {' '}<span class="cap-c" style="width:14px;height:14px;font-size:8.5px">C</span> = captain that season; an orange or purple cap marks that season’s Orange or Purple Cap winner. “Since” = first season of the current unbroken stint here. Jerseys show the 2026 shirt number where one is listed. Market value = Innings market value today, not a salary.
       </p>
     </section>
   )}
@@ -281,7 +286,7 @@ const statCell = (label: string, l?: Lead | Lead[] | null, unit = '') => ({ labe
       <div class="statgrid">
         {[statCell('Most runs', sl.runs), statCell('Most wickets', sl.wkts), statCell('Most catches', sl.catches)].map((c) => (
           <div><div class="k">{c.label}</div>
-            {c.l.length ? <><div class="v">{c.l[0].v}{c.l.some((x) => x.c) && <sup class="muted" style="font-size:14px">†</sup>}</div>{c.l.map((x) => <Who name={x.n} team={f.id} meta=" " />)}</> : <><div class="v muted">—</div><div class="xs muted">Not in our sources yet</div></>}
+            {c.l.length ? <><div class="v">{c.l[0].v}{c.l.some((x) => x.c) && <sup class="muted" style="font-size:14px">†</sup>}</div>{c.l.map((x) => <Who name={x.n} team={f.id} season={season!} badges={capBadges(x.n)} meta=" " />)}</> : <><div class="v muted">—</div><div class="xs muted">Not in our sources yet</div></>}
           </div>))}
         <div><div class="k">Most Player of the Match</div>
           {sl.potm?.length ? <><div class="v">{sl.potm[0][1]}</div>{sl.potm.slice(0, 3).map(([n]) => <Who name={n} team={f.id} meta=" " />)}{sl.potm.length > 3 && <div class="xs muted">+{sl.potm.length - 3} more with {sl.potm[0][1]}</div>}</> : <><div class="v muted">—</div><div class="xs muted">Match awards for {season} not yet tallied</div></>}

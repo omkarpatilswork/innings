@@ -124,8 +124,9 @@ table.t { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
 /* ── Monograms, portraits ───────────────────────────── */
 .mono { --c: var(--ink); --k: #fff; width: 28px; height: 28px; flex: none; display: inline-grid; place-items: center; background: var(--c); color: var(--k);
   font: 700 9.5px/1 var(--sans); letter-spacing: .02em; position: relative; overflow: hidden; }
-.mono img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--paper); padding: 2px; opacity: 0; }
-.mono img.ok, .face img.ok, .portrait img.ok { opacity: 1; }
+.mono.logo { background: var(--paper); border-radius: 4px; }
+.mono.logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 2px; }
+.face img.ok, .portrait img.ok { opacity: 1; }
 .face img, .portrait img { opacity: 0; }
 .mono.lg { width: 72px; height: 72px; font-size: 20px; }
 .mono.md { width: 44px; height: 44px; font-size: 13px; }
@@ -1129,7 +1130,7 @@ a.al-card:hover { transform: translateY(-2px); border-color: var(--ink); text-de
 .al-card .set { position: absolute; right: 10px; top: 9px; font-size: 10.5px; font-weight: 700; color: var(--ink-3); letter-spacing: .04em; }
 .al-card b { font: 600 15px/1.2 var(--serif); margin-top: 4px; }
 .al-card .meta, .al-card .was { font-size: 11.5px; color: var(--ink-3); display: flex; align-items: center; gap: 5px; }
-.al-card .was .team-logo, .al-card .was img { width: 16px; height: 16px; }
+.al-card .was .mono { width: 22px; height: 22px; }
 .al-two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 36px; }
 .al-tiers { display: grid; gap: 4px; padding-top: 6px; }
 .al-tiers .tier { display: grid; grid-template-columns: 70px minmax(0, 1fr) 42px; gap: 12px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--rule); }
@@ -1176,3 +1177,58 @@ a.al-card:hover { transform: translateY(-2px); border-color: var(--ink); text-de
 @media (max-width: 560px) { .sll-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sll-grid .sll:nth-child(n+5) { display: none; } .sl-count > div { min-width: 54px; } .sl-count b { font-size: 24px; } .sl-count p { flex-basis: 100%; margin: 6px 0 0; } .sll-funnel b { font-size: 19px; } }
 
 .section[id] { scroll-margin-top: 76px; }
+
+/* ── Captain and cap badges next to a player's name ─ */
+.who-n { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.cap-c { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--ink); color: var(--paper); font: 700 10px/1 var(--sans); letter-spacing: 0; flex: none; }
+.cap-ic { width: 20px; height: 18px; flex: none; }
+.trophies.season .trophy .t { text-transform: none; letter-spacing: 0; font-size: 12px; color: var(--ink); font-weight: 700; }
+.trophies-none { margin: 0; font-size: 13px; color: var(--ink-3); padding: 6px 0; }
+
+/* ── Home hero on phones: one screen per slide, each slide its own height ── */
+.car-track { align-items: flex-start; transition: transform .7s cubic-bezier(.65,0,.35,1), height .45s ease; }
+@media (max-width: 640px) {
+  .hm-car { margin-top: 12px; margin-left: calc(-1 * var(--gut)); margin-right: calc(-1 * var(--gut)); }
+  .slide, a.slide { min-height: 0; padding: 22px 18px 14px; gap: 16px; }
+  .sl-title, .sl-hero .sl-title { font-size: 28px; line-height: 1.08; margin: 8px 0 10px; }
+  .sl-lede { font-size: 14.5px; line-height: 1.45; margin-bottom: 14px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .slide .kicker { font-size: 10.5px; }
+  .sl-mark { font-size: 150px; bottom: -26px; }
+  .slide .sl-cta { padding: 9px 13px; font-size: 13px; }
+  /* auction-list slide */
+  .sl-count { gap: 5px; margin-bottom: 14px; }
+  .sl-count > div { min-width: 0; flex: 0 0 58px; padding: 6px 4px 5px; }
+  .sl-count b { font-size: 22px; } .sl-count span { font-size: 9px; }
+  .sl-count p { flex-basis: auto; margin: 0 0 0 6px; font-size: 12px; align-self: center; }
+  .sll-h { padding-bottom: 6px; }
+  .sll-grid { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-right: -18px; padding-right: 18px; }
+  .sll-grid::-webkit-scrollbar { display: none; }
+  .sll-grid .sll, .sll-grid .sll:nth-child(n+5) { display: grid; flex: 0 0 104px; scroll-snap-align: start; padding: 8px 6px 7px; }
+  .sll .jersey { width: 36px !important; height: 36px !important; }
+  .sll b { font-size: 12.5px; } .sll i { font-size: 9.5px; }
+  .sll-funnel { display: none; }
+  /* other slides: tighter panels */
+  .sl-purse { gap: 4px; } .sl-purse .pr { grid-template-columns: 24px 1fr 70px; gap: 8px; } .sl-purse .pr b { font-size: 14px; } .sl-purse .pr .trk { height: 8px; }
+  .sl-purse .mono { width: 22px; height: 22px; }
+  .sl-champ { grid-template-columns: 1fr; gap: 12px; } .sc-crest { grid-auto-flow: column; justify-content: start; align-items: center; } .sc-crest .award { width: 56px !important; height: 56px !important; }
+  .sc-caps { gap: 6px; } .sc-caps > div { padding: 7px 10px; grid-template-columns: 30px 1fr; } .sc-caps .award { width: 26px !important; height: 26px !important; } .sc-caps b { font-size: 16px; }
+  .sl-trades { gap: 6px; } .sl-trades .tr { padding: 6px 10px; gap: 8px; } .sl-trades .nm { font-size: 15px; } .sl-trades .jersey { width: 34px !important; height: 34px !important; }
+  .sl-recs { gap: 6px; } .sl-recs > div { padding: 10px 12px; } .sl-recs b { font-size: 24px; } .sl-recs .pict { width: 24px; height: 24px; }
+  .sl-hist { grid-template-columns: repeat(7, 1fr); gap: 4px; } .sl-hist > div, .sl-hist a { padding: 6px 2px 5px; gap: 3px; font-size: 9.5px; } .sl-hist .mono { width: 24px !important; height: 24px !important; }
+  .car-nav { padding: 4px 14px 14px; }
+  .car-count { display: none; }
+  /* search row and numbers strip */
+  .hm-searchrow .hm-search { min-width: 0; }
+  .hm-quick { gap: 8px; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; width: 100%; }
+  .hm-quick a { flex: none; border: 1px solid var(--rule-2); padding: 6px 10px; font-size: 12.5px; }
+  .hm-ticker { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .hm-ticker div { flex: 0 0 auto; min-width: 128px; padding: 12px 14px 10px !important; border-bottom: 0 !important; border-right: 1px solid var(--rule); }
+  .hm-ticker div:first-child { padding-left: 0 !important; }
+  .hm-ticker b { font-size: 24px; }
+}
+/* Phones: nothing in a hero may push past the screen edge */
+.ss-hero > *, .ss-hero-l, .ss-final { min-width: 0; }
+@media (max-width: 640px) { .kicker { overflow-wrap: anywhere; } .ss-title { overflow-wrap: anywhere; } }
+.grid > * { min-width: 0; }
+@media (max-width: 640px) { .t.rec { table-layout: fixed; width: 100%; } .t.rec td, .t.rec th { white-space: normal; overflow-wrap: anywhere; } }
+.ss-final .teamtag { white-space: normal; }

@@ -17,24 +17,24 @@ export interface Franchise {
   runnersUp: number[];
   color: string;         // brand accent, used only on the team's own pages
   ink: string;           // text colour on the accent
-  logo?: string;         // hotlinked official logo (falls back to monogram)
+  logo?: string;         // self-hosted logo in public/logos (monogram only if the file fails to load)
   note?: string;
 }
 
 const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-const LOGO = (code: string) => `https://documents.iplt20.com/ipl/${code}/Logos/Logooutline/${code}outline.png`;
+const LOGO = (code: string) => `/logos/${code.toLowerCase()}.png`;
 
 export const franchises: Franchise[] = [
-  { id: 'csk', slug: 'chennai-super-kings', name: 'Chennai Super Kings', short: 'CSK', city: 'Chennai', venue: 'M. A. Chidambaram Stadium',
-    firstSeason: 2008, lastSeason: null, seasons: [...range(2008, 2015), ...range(2018, 2026)],
-    names: [{ name: 'Chennai Super Kings', short: 'CSK', from: 2008, to: null }],
-    titles: [2010, 2011, 2018, 2021, 2023], runnersUp: [2008, 2012, 2013, 2015, 2019],
-    color: '#F2C200', ink: '#1A1A17', logo: LOGO('CSK'), note: 'Suspended for the 2016 and 2017 seasons.' },
   { id: 'mi', slug: 'mumbai-indians', name: 'Mumbai Indians', short: 'MI', city: 'Mumbai', venue: 'Wankhede Stadium',
     firstSeason: 2008, lastSeason: null, seasons: range(2008, 2026),
     names: [{ name: 'Mumbai Indians', short: 'MI', from: 2008, to: null }],
     titles: [2013, 2015, 2017, 2019, 2020], runnersUp: [2010],
     color: '#004BA0', ink: '#FFFFFF', logo: LOGO('MI') },
+  { id: 'csk', slug: 'chennai-super-kings', name: 'Chennai Super Kings', short: 'CSK', city: 'Chennai', venue: 'M. A. Chidambaram Stadium',
+    firstSeason: 2008, lastSeason: null, seasons: [...range(2008, 2015), ...range(2018, 2026)],
+    names: [{ name: 'Chennai Super Kings', short: 'CSK', from: 2008, to: null }],
+    titles: [2010, 2011, 2018, 2021, 2023], runnersUp: [2008, 2012, 2013, 2015, 2019],
+    color: '#F2C200', ink: '#1A1A17', logo: LOGO('CSK'), note: 'Suspended for the 2016 and 2017 seasons.' },
   { id: 'rcb', slug: 'royal-challengers-bengaluru', name: 'Royal Challengers Bengaluru', short: 'RCB', city: 'Bengaluru', venue: 'M. Chinnaswamy Stadium',
     firstSeason: 2008, lastSeason: null, seasons: range(2008, 2026),
     names: [{ name: 'Royal Challengers Bangalore', short: 'RCB', from: 2008, to: 2023 }, { name: 'Royal Challengers Bengaluru', short: 'RCB', from: 2024, to: null }],
@@ -100,6 +100,8 @@ export const franchises: Franchise[] = [
 
 export const byId = Object.fromEntries(franchises.map((f) => [f.id, f])) as Record<string, Franchise>;
 export const active = franchises.filter((f) => f.lastSeason === null);
+// Title ranking: most titles first; ties keep list order, so Mumbai Indians lead Chennai Super Kings.
+export const byTitles = <T extends { titles: number[] }>(list: T[]) => [...list].sort((x, y) => y.titles.length - x.titles.length);
 export const defunct = franchises.filter((f) => f.lastSeason !== null);
 
 // Name a franchise carried in a given season (keeps historical names intact).
