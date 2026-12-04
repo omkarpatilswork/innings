@@ -26,9 +26,9 @@ Football fans have [Transfermarkt](https://www.transfermarkt.com): every player'
 
 | | |
 |---|---|
-| 🧑 **964 player profiles** | Every player who has appeared in an IPL match: career stats, salary history, teams, and an estimated market value |
-| 💰 **Market values** | What each player would cost at an auction today, from the Innings model (v1.2), never below his salary. *Worth more than they're paid* ranks the biggest gaps |
-| 🔨 **Auctions** | 19 auctions and ₹3,829 Cr of spending, every buy and fee, plus a live preview of the **2027 auction**: purses left, players released, retentions |
+| 🧑 **964 player profiles** | Every player who has appeared in an IPL match: career stats, salary history, teams, and a market value |
+| 💰 **Market values** | What each player would cost at an auction today, never below his salary. *Worth more than they're paid* ranks the biggest gaps |
+| 🔨 **Auctions** | 19 auctions and ₹3,829 Cr of spending, every buy and fee, plus the **2027 auction**: the full 282-player auction list with base prices, purses left, players released and retentions |
 | 🔁 **Trades** | The trade window before each auction, including swaps and multi-player deals |
 | 🏆 **Seasons** | All 19 seasons: champions, Orange and Purple Caps, award cards, numbers and squads |
 | 📊 **Records** | Highest totals, best figures, fastest fifties and hundreds, partnerships and a **Hall of Fame** with five strict bars |
@@ -50,7 +50,7 @@ flowchart LR
 - **Match stats** are computed from [Cricsheet](https://cricsheet.org)'s ball-by-ball data (ODbL), not copied from a stats site.
 - **Cross-checked:** IPL records were checked against ESPNcricinfo and match. One known difference: Innings counts wicketkeeping catches as catches, and Cricinfo's fielding list leaves them out.
 - **Money:** contract and fee history for every season's squad, and the complete 2026 auction (all 77 buys).
-- **Honest gaps:** a few early match-only players (mostly 2008–2013) still lack country and birth year, coaching data is thin for some early seasons, and unsold players aren't listed yet.
+- **2027 auction list:** all 282 shortlisted players from the official IPL list of 3 December 2026, checked against the IPL's own counts.
 
 ## 04 · Design
 
@@ -65,13 +65,26 @@ flowchart LR
 |  |  |
 |---|---|
 | **Status** | Live at [innings.netlify.app](https://innings.netlify.app) |
-| **Coverage** | IPL 2008–2026, with the 2027 auction preview. The data model is built to add other leagues later |
+| **Coverage** | IPL 2008–2026, plus the 2027 auction list (auction on 16 December 2026). The data model is built to add other leagues later |
 | **Size** | 1,516 static pages, no server and no database |
-| **Next** | 2027 auction results after 16 December, the remaining player names and the missing coaching history |
+| **Next** | 2027 auction results on 16 December, a custom domain, and refreshed market values after the auction |
 
 ## 06 · How it was built
 
 I wrote the brief as a product spec (scope, sources, design rules and what to leave out) and built Innings with Claude in **Nov 2026**, one version at a time, with every number checked against a second source.
+
+<details>
+<summary><b>Run it locally</b></summary>
+
+```bash
+npm install
+npm run dev      # http://localhost:4321
+npm run build    # static site in dist/
+```
+
+Data scripts live in `scripts/` (Python 3). Generated data is committed in `src/data/gen/`, so a build needs only Node.
+
+</details>
 
 ---
 

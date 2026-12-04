@@ -1,0 +1,80 @@
+---
+import Base from '../../layouts/Base.astro';
+import { MODEL } from '../../lib/value';
+const sources = [
+  ['IPL 2027 retained, released and traded players; purses', 'Wisden — “IPL 2027 retention list: Full list of players retained and released”', '17 Nov 2026', 'Published', 'https://www.wisden.com/series/ipl-2027/cricket-news/ipl-2027-retention-list-full-list-retained-released'],
+  ['IPL 2026 auction sold list (66 of 77 sales)', 'Wisden — “IPL 2026 auction: full list of players sold”', '16 Dec 2025', 'Published', 'https://www.wisden.com/series/ipl-2026/cricket-news/ipl-2026-auction-full-list-of-players-sold-along-with-final-bid-price'],
+  ['IPL 2027 auction list: 282 players, sets, base prices, caps and 2026 teams; auction date, time and venue', 'IPL, TATA IPL 2027 auction list (PDF) and announcement', 'Read 4 Dec 2026', 'Official · counts checked', 'https://www.iplt20.com/news/article/tata-ipl-2027-player-auction-list-announced'],
+  ['2027 trade fees (Shami, Siddharth, Curran, Harshal) and 2027 captains (Rohit Sharma at MI)', 'Press reports and franchise announcements', 'Read 4 Dec 2026', 'Press', '/auctions/2027/'],
+  ['Every IPL match 2008–2026, ball by ball: player stats per season, Player of the Match, team leaders, market-value form', 'Cricsheet (ODbL), via the aadi-jn/indian-premier-league dataset on GitHub', 'Read 22 Nov 2026', 'Published · matches ESPNcricinfo scorecards', 'https://cricsheet.org/'],
+  ['Cross-check of champions, Orange and Purple Caps, career run and wicket leaders, highest and lowest totals, best scores and figures', 'ESPNcricinfo IPL records', 'Read 22 Nov 2026', 'Published · all matched', 'https://www.espncricinfo.com/records/trophy/indian-premier-league-117'],
+  ['Team season squads 2008–2013: players who appeared but have no fee in our sources', 'Cricsheet match data', 'Read 22 Nov 2026', 'Fee shown as a dash', 'https://cricsheet.org/'],
+  ['Profiles for players with no contract record (names, country, born, role, styles)', 'ESPNcricinfo player pages', 'Read 22 Nov 2026', 'Published', 'https://www.espncricinfo.com/'],
+  ['IPL 2026 auction: two accelerated-round buys (Zak Foulkes, Adam Milne) missing from Wisden’s sold list', 'The Federal, full list of 77 sold players', 'Read 22 Nov 2026', 'Published', 'https://thefederal.com/sports/cricket/ipl-2026-auction-full-list-of-sold-players-220987'],
+  ['Career totals for the few players not matched to the ball-by-ball data (fallback only)', 'Sportsyaari — Most runs / Most wickets in IPL', 'Read 19 Nov 2026', 'Aggregator', 'https://www.sportsyaari.com/cricket/ipl-most-runs-s1'],
+  ['Batting, bowling and fielding coaches by season, 2012–2027', 'All-team staff lists: Holdingwilley, Sportskeeda, SoapCentral, The Cricket Lounge, SportsGanga, Wisden, CricTracker, OneIndia, Lokmat Times, InsideSport; 2027 appointment reports', 'Read 22 Nov 2026', 'Press', '/teams/'],
+  ['Hall of Fame selections and illustrated kits', 'Innings editorial choice; kit colours by era, supplier and sponsor from Wikipedia kit tables', '22 Nov 2026', 'Editorial', '/teams/'],
+  ['Auction purchases 2008–2026 (every winning bid), retentions and trades', 'Innings contract records compiled per season from published auction lists (sources per season above and in the salary notes)', 'Read 19–22 Nov 2026', 'Compiled', '/auctions/'],
+  ['IPL 2026 leaderboards and team top-threes', 'MyKhel — Orange Cap / Purple Cap after the final', '31 May 2026', 'Published', 'https://www.mykhel.com/cricket/ipl-orange-cap-most-runs-in-ipl-2026-top-10-run-scorers-team-wise-top-3-on-may-31-rcb-vs-gt-final-436745.html'],
+  ['Season results 2008–2026, franchise history', 'Wikipedia — List of IPL seasons and results', 'Read 19 Nov 2026', 'Encyclopedic', 'https://en.wikipedia.org/wiki/List_of_Indian_Premier_League_seasons_and_results'],
+  ['Every auction, retention and trade 2008–2024', 'Wikipedia — List of IPL personnel changes, one page per season', 'Read 19 Nov 2026', 'Encyclopedic · cites ESPNcricinfo', 'https://en.wikipedia.org/wiki/List_of_2024_Indian_Premier_League_personnel_changes'],
+  ['IPL 2025 mega-auction sold list (182)', 'CricTracker — complete list of sold players', '25 Nov 2024', 'Published', 'https://www.crictracker.com/cricket-news/ipl-2025-complete-list-of-sold-players-from-ipl-2025-mega-auction'],
+  ['IPL 2026 retained players with fees (173)', 'InsideSport — IPL 2026 retention list', '15 Nov 2025', 'Published', 'https://www.insidesport.in/cricket/tournaments/ipl-2026/retention'],
+  ['2027 trade fees', 'Business Today — all IPL 2027 trades ranked by fee', '17 Nov 2026', 'Published', 'https://www.businesstoday.in/sports/photo/hardik-pandya-moves-to-punjab-kings-for-rs18-crore-all-10-ipl-2027-trades-ranked-by-fee-567906-2026-11-17'],
+  ['Captains, coaches, kits and season-by-season finishes per franchise', 'Wikipedia — franchise pages and team-season pages', 'Read 21 Nov 2026', 'Encyclopedic', 'https://en.wikipedia.org/wiki/Chennai_Super_Kings'],
+  ['Franchise all-time leaders', 'Wikipedia — “List of <franchise> records” pages', 'Read 21 Nov 2026', 'Encyclopedic · update dates vary', 'https://en.wikipedia.org/wiki/List_of_Chennai_Super_Kings_records'],
+  ['Replacement signings 2022–2025; players released before 2023', 'Wikipedia — List of IPL personnel changes (2022–2025)', 'Read 21 Nov 2026', 'Encyclopedic', 'https://en.wikipedia.org/wiki/List_of_2025_Indian_Premier_League_personnel_changes'],
+  ['Player of the Match, every match of 2023', 'The Stats Zone — 2023 IPL all Player of the Match winners', 'Read 21 Nov 2026', 'Published', 'https://www.thestatszone.com/cricket/indian-premier-league/2023-ipl-all-player-of-the-match-award-winners'],
+  ['Player of the Match, every match of 2024', 'Wikipedia — 2024 Indian Premier League (match list)', 'Read 21 Nov 2026', 'Encyclopedic', 'https://en.wikipedia.org/wiki/2024_Indian_Premier_League'],
+  ['Delhi Capitals kit and sponsors', 'CricTracker jersey history; SportsKhabri sponsor lists; SportCal', 'Read 21 Nov 2026', 'Published', 'https://www.sportcal.com/sponsorship/delhi-capitals-lands-new-shirt-sponsor-ipl-secures-multiple-partners/'],
+  ['Team logos', 'Official IPL site (linked, not copied); Delhi Capitals logo supplied by the site owner', '—', 'Fallback monogram if unavailable', 'https://www.iplt20.com/teams'],
+];
+const gaps = [
+  'Every player who appeared in an IPL match since 2008 has a profile (964 in all). 129 of them never appear in our contract records; their names, country, birth year and playing style come from their ESPNcricinfo player pages where we could read them, otherwise they keep their Cricsheet scorecard name (e.g. “SR Dubey”).',
+  'Most catches per team-season is filled where Wikipedia team-season pages state it; some seasons are blank.',
+  'Scorecards and full league tables are not imported yet. Career tables cover the top 50 run-scorers and wicket-takers.',
+  'Eleven sales from the 2026 auction and the full unsold list are missing from the published source.',
+  'Some replacement fees were never published; those seasons show “fee not published”.',
+  'Lucknow Super Giants has no franchise records page yet, so its all-time leaders are blank.',
+  'Player photographs are not included. Players are shown as kit-colour jerseys with their shirt number.',
+];
+---
+<Base title="Sources & methodology" crumbs={[['Sources & methodology']]} description="Where Innings data comes from and how market values are calculated.">
+  <header class="page-head">
+    <div class="kicker">About the data</div>
+    <h1 class="h1">Sources &amp; methodology</h1>
+    <p class="lede">Every number on this site comes from a named source. Where something is missing we say so instead of guessing. Figures labelled <span class="dot-v"></span>verified came from a published list. Figures labelled <span class="dot-c"></span>compiled are awaiting a second source.</p>
+  </header>
+  <section class="section" id="sources">
+    <div class="section-head"><h2 class="h2">Source register</h2></div>
+    <div class="tbl-wrap"><table class="t"><thead><tr><th>Dataset</th><th>Source</th><th>As of</th><th>Status</th></tr></thead><tbody>
+      {sources.map(([d, s, a, st, u]) => <tr><td class="strong">{d}</td><td class="small">{u ? <a href={u} rel="noopener"><u>{s}</u></a> : s}</td><td class="small num">{a}</td><td><span class="tag">{st}</span></td></tr>)}
+    </tbody></table></div>
+    <p class="src">IPL-only rule: IPL figures are never combined with other T20 cricket. A player’s overall T20 runs are never shown as IPL runs.</p>
+  </section>
+  <section class="section" id="salary">
+    <div class="section-head"><h2 class="h2">How salaries are recorded</h2></div>
+    <div style="max-width:68ch;padding-top:16px;display:grid;gap:14px;font:400 17px/1.55 var(--serif)">
+      <p>A player's IPL salary is the fee his franchise agreed when it bought him at auction, retained him or traded for him. That fee stays the same every season until the next one of those events. Mega auctions (2011, 2014, 2018, 2022, 2025) end every contract except the players a team retains.</p>
+      <p>Every auction, retention list and trade from 2008 to 2026 has been loaded from the season personnel-change lists (which cite ESPNcricinfo and IPLT20), CricTracker's full 2025 auction list, InsideSport's 2026 retention-fee list and Wisden's 2026 auction list. Each season on a player page is marked <span class="dot-v"></span><b>listed</b> (a source shows the fee that season) or <span class="dot-c"></span><b>carried</b> (the contract rule says the fee continued, but no list that year confirms he stayed).</p>
+      <p>Complete squad lists for 2024, 2026 and 2027 end any contract that a source did not carry forward. Fees from 2008 to 2013 were set in US dollars. Every figure is shown in rupees, converted at the rate used in auction reports that year: ₹40 per dollar in 2008, ₹48.7 in 2009, ₹46 in 2010 and 2011, ₹49 in 2012 and ₹53.5 in 2013. The dollar amount is kept on each player’s salary history. For overseas players bought at the 2026 mini-auction, the bid can be higher than the salary; the bid is used as the demand signal in the market value.</p>
+    </div>
+  </section>
+  <section class="section" id="valuation">
+    <div class="section-head"><h2 class="h2">How market values are calculated</h2><span class="small muted">Updated {MODEL.asOf}</span></div>
+    <div style="max-width:68ch;padding-top:16px;display:grid;gap:14px;font:400 17px/1.55 var(--serif)">
+      <p>Transfermarkt describes a market value as the amount a club would be willing to pay for a player, not his salary, shaped by age, performance, potential, prestige and demand. Innings applies the same idea to the IPL auction, but as a published formula, so every number can be checked:</p>
+      <p style="padding:14px 18px;background:var(--paper-2);font:500 16px/1.6 var(--sans)">Value = (55% × Performance + 45% × Market anchor) × Age × Role × Overseas × Demand × Availability</p>
+      <p><b>Performance.</b> From every 2026 match the player appeared in (Cricsheet ball-by-ball data): runs × (strike rate ÷ 150) + wickets × 25 × (9 ÷ economy), divided by {MODEL.pointsPerCrore} to give crore. Economy is floored at 5 so a single cheap over cannot inflate the score. With no 2026 output, his IPL career rate over 14 matches is used, discounted by 40%. A player in a 2026 squad who did not play, on a fee of ₹2 Cr or more, has his anchor reduced ×0.85. <b>Past seasons</b> on player pages use the same rules with that season’s output, fee and age.</p>
+      <p><b>Market anchor.</b> The player's latest fee, or his latest auction bid if that was higher. It fades ×0.85, ×0.7, ×0.5 for each season since the contract.</p>
+      <p><b>Age and potential.</b> 19 and under ×1.3 · 20–22 ×1.2 · 23–25 ×1.1 · 26–30 ×1.0 · 31–33 ×0.9 · 34–35 ×0.78 · 36+ ×0.62. Players aged 23 or under with top-tier output get a further ×1.1.</p>
+      <p><b>Role scarcity.</b> Wicketkeepers and express pace ×1.05; wrist or mystery spin ×1.04. <b>Overseas:</b> ×0.92, because each squad can hold only eight. <b>Demand:</b> sold at twice the base or more since 2024 → up to ×1.15. <b>Availability:</b> released players ×0.9. Retired players are not valued.</p>
+      <p><b>Salary floor.</b> For a player in a 2027 squad, the estimate is never lower than his 2027 salary: if the formula lands below it, the value is raised to the salary. A club has already shown it will pay that much.</p>
+      <p><b>Team value.</b> A team's total market value is the sum of its squad's values.</p>
+    </div>
+  </section>
+  <section class="section" id="images">
+    <div class="section-head"><h2 class="h2">Images</h2></div>
+    <p class="note" style="margin-top:16px">Team logos are linked from the official IPL site (DC and the five defunct franchises use logo files supplied by the site owner) and fall back to a monogram in the team’s colour. Retired players are drawn in the colours of the club they played most IPL matches for, with the shirt on a hanger and no number. The match database derived from Cricsheet is published under the ODbL, like its source. Player photos are not included. To add licensed headshots, put their URLs in the <code>photos</code> map in <code>src/data/people.ts</code>. They will then appear on every page.</p>
+  </section>
+</Base>

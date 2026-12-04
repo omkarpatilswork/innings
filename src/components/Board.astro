@@ -1,0 +1,28 @@
+---
+// Compact leaderboard card: top N with team crest, value and a proportional bar.
+import Who from './Who.astro';
+import Team from './Team.astro';
+import { P } from '../lib/registry';
+export interface BoardRow { name: string; team?: string | null; teams?: string[]; v: number; show?: string; sub?: string }
+interface Props { title: string; note?: string; rows: BoardRow[]; unit?: string; invert?: boolean; id?: string; auto?: boolean }
+const { title, note, rows, unit, invert, id, auto = false } = Astro.props;
+// auto: jersey shows the player's current/last club (retired: most-played), not the row's club
+const jt = (r: BoardRow) => (auto && P(r.name) ? undefined : r.team ?? r.teams?.[0]);
+const vals = rows.map((r) => r.v);
+const max = Math.max(...vals), min = Math.min(...vals);
+const w = (v: number) => (invert ? (max === min ? 100 : 30 + ((max - v) / (max - min)) * 70) : (v / max) * 100);
+---
+<article class="board" id={id}>
+  <header><h3>{title}</h3>{note && <span class="xs muted">{note}</span>}</header>
+  <ol>
+    {rows.map((r, i) => (
+      <li class:list={[{ lead: i === 0 }]}>
+        <span class="rk">{i + 1}</span>
+        <div class="who-c"><Who name={r.name} team={jt(r)} meta={r.sub ?? ''} /></div>
+        <span class="crests">{(r.teams ?? (r.team ? [r.team] : [])).slice(0, 3).map((t) => <Team id={t} label="none" />)}</span>
+        <span class="val">{r.show ?? r.v.toLocaleString('en-IN')}{unit && <small>{unit}</small>}</span>
+        <i class="bar3" style={`width:${w(r.v)}%`}></i>
+      </li>
+    ))}
+  </ol>
+</article>

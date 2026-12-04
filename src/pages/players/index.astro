@@ -1,0 +1,231 @@
+---
+import Base from '../../layouts/Base.astro';
+import Team from '../../components/Team.astro';
+import Who from '../../components/Who.astro';
+import { players } from '../../lib/registry';
+import { active } from '../../data/franchises';
+import { fmtCr } from '../../data/auctions';
+import { countryName } from '../../data/people';
+import Flag from '../../components/Flag.astro';
+import { fmtPay } from '../../lib/salary';
+import Pict from '../../components/Pict.astro';
+import Jersey from '../../components/Jersey.astro';
+import { byId } from '../../data/franchises';
+import { purse2027 } from '../../data/squads';
+
+const rows = [...players].sort((a, b) => (b.valuation?.value ?? 0) - (a.valuation?.value ?? 0) || (b.careerBat?.runs ?? 0) + (b.careerBowl?.wkts ?? 0) * 25 - ((a.careerBat?.runs ?? 0) + (a.careerBowl?.wkts ?? 0) * 25));
+const countries = [...new Set(players.map((p) => p.country))].sort((a, b) => (countryName[a] ?? a).localeCompare(countryName[b] ?? b));
+const statusLabel = { squad: 'In a 2027 squad', released: 'Released', retired: 'Retired', past: 'Past player', unconfirmed: 'Unconfirmed' };
+const NOW = 2026;
+const inSquad = players.filter((p) => p.statusKind === 'squad');
+const valued = players.filter((p) => p.valuation).sort((a, b) => b.valuation!.value - a.valuation!.value);
+const pay = (p: (typeof players)[number]) => (p.salaryNow && p.salaryNow.currency === 'INR' ? p.salaryNow.amount ?? null : null);
+const sqValued = inSquad.filter((p) => p.valuation);
+const totalValue = sqValued.reduce((t, p) => t + p.valuation!.value, 0);
+const paid = inSquad.filter((p) => pay(p) != null);
+const totalPay = paid.reduce((t, p) => t + pay(p)!, 0);
+const mostValuable = valued.filter((p) => p.current)[0];
+const topPaid = [...paid].sort((a, b) => pay(b)! - pay(a)!)[0];
+const gapOf = (p: (typeof players)[number]) => p.valuation!.value - (pay(p) ?? 0);
+const bargains = sqValued.filter((p) => pay(p) != null).sort((a, b) => gapOf(b) - gapOf(a)).slice(0, 6);
+const top12 = valued.filter((p) => p.current).slice(0, 12);
+const bands = [[0, 1, 'Under ₹1 Cr'], [1, 5, '₹1–5 Cr'], [5, 10, '₹5–10 Cr'], [10, 15, '₹10–15 Cr'], [15, 99, '₹15 Cr +']].map(([a, b, l]) => { const ps = paid.filter((p) => pay(p)! >= (a as number) && pay(p)! < (b as number)); return { l: l as string, n: ps.length, spend: ps.reduce((t, p) => t + pay(p)!, 0), value: ps.reduce((t, p) => t + (p.valuation?.value ?? 0), 0) }; });
+const maxBand = Math.max(...bands.map((b) => b.n));
+const fmtBig = (cr: number) => `₹${Math.round(cr).toLocaleString('en-IN')} Cr`;
+const C = (p: (typeof players)[number]) => p.iplCareer;
+const lead = (k: 'r' | 'w' | 'x6' | 'ct') => [...players].filter((p) => C(p)?.[k]).sort((a, b) => C(b)![k] - C(a)![k]).slice(0, 5);
+const leaders = [
+  { k: 'r' as const, pict: 'bat' as const, t: 'Runs', l: lead('r') },
+  { k: 'w' as const, pict: 'ball' as const, t: 'Wickets', l: lead('w') },
+  { k: 'x6' as const, pict: 'six' as const, t: 'Sixes', l: lead('x6') },
+  { k: 'ct' as const, pict: 'stumps' as const, t: 'Catches', l: lead('ct') },
+];
+const rising = inSquad.filter((p) => p.born && p.born >= 2002 && p.valuation).sort((a, b) => b.valuation!.value - a.valuation!.value).slice(0, 6);
+const byTeam = active.map((f) => ({ f, n: inSquad.filter((p) => p.current === f.id).length, os: inSquad.filter((p) => p.current === f.id && p.overseas).length }));
+const roles = [
+  { id: 'BAT', t: 'Batters', pict: 'bat' as const }, { id: 'WK', t: 'Wicketkeepers', pict: 'stumps' as const },
+  { id: 'AR', t: 'All-rounders', pict: 'bolt' as const }, { id: 'BOWL', t: 'Bowlers', pict: 'ball' as const },
+].map((r) => ({ ...r, n: players.filter((p) => p.role === r.id).length, sq: inSquad.filter((p) => p.role === r.id).length }));
+const byCountry = countries.map((c) => ({ c, n: players.filter((p) => p.country === c).length })).filter((x) => x.n && x.c !== '—').sort((a, b) => b.n - a.n);
+const retired = players.filter((p) => p.statusKind === 'retired' && p.iplCareer).sort((a, b) => (C(b)!.r + C(b)!.w * 25) - (C(a)!.r + C(a)!.w * 25)).slice(0, 8);
+const overseasN = inSquad.filter((p) => p.overseas).length;
+const exTeams = (p: (typeof players)[number]) => { const seen: string[] = []; for (const l of [...p.ipl].sort((a, b) => b.season - a.season)) if (!seen.includes(l.t)) seen.push(l.t); for (const x of [...p.pay].sort((a, b) => b.season - a.season)) if (x.team && !seen.includes(x.team)) seen.push(x.team); return seen; };
+const fmtN = (n: number) => n.toLocaleString('en-IN');
+---
+<Base title="Players" section="Players" crumbs={[['Players']]} description="Every IPL player since 2008: the most valuable, the record holders, rising stars, retired greats, and a searchable list of everyone.">
+  <header class="pl-hero">
+    <div class="pl-hero-text">
+      <div class="kicker">Players · market values &amp; salaries</div>
+      <h1 class="h-display">What every IPL player is worth</h1>
+      <p class="lede">Two numbers for every player. <b>Salary</b> is what his franchise pays him for 2027. <b>Market value</b> is our estimate of what he would fetch at an auction today — never below his salary. The gap between them shows who is a bargain. {fmtN(players.length)} players tracked since 2008.</p>
+      <a class="pl-how" href="/about/#valuation">How market value is worked out →</a>
+    </div>
+    <div class="pl-money">
+      <div class="pm big"><span class="l">Market value of all 2027 squads</span><b>{fmtBig(totalValue)}</b><span class="s">{sqValued.length} contracted players</span></div>
+      <div class="pm big"><span class="l">2027 salaries</span><b>{fmtBig(totalPay)}</b><span class="s">so far, before the 16 Dec auction</span></div>
+      <a class="pm who" href={`/players/${mostValuable.slug}/`}><Jersey name={mostValuable.name} size={46} /><span><span class="l">{topPaid === mostValuable ? 'Most valuable & highest paid' : 'Most valuable'}</span><b>{fmtCr(mostValuable.valuation!.value)}</b><span class="s">{mostValuable.name}</span></span></a>
+      {topPaid === mostValuable
+        ? <div class="pm"><span class="l">Worth more than they’re paid</span><b>{sqValued.filter((p) => pay(p) != null && gapOf(p) > 0.001).length}</b><span class="s">of {paid.length} contracted players</span></div>
+        : <a class="pm who" href={`/players/${topPaid.slug}/`}><Jersey name={topPaid.name} size={46} /><span><span class="l">Highest paid</span><b>{fmtCr(pay(topPaid)!)}</b><span class="s">{topPaid.name}</span></span></a>}
+      <a class="pm who" href={`/players/${bargains[0].slug}/`}><Jersey name={bargains[0].name} size={46} /><span><span class="l">Biggest bargain</span><b>+{fmtCr(gapOf(bargains[0]))}</b><span class="s">{bargains[0].name}: paid {fmtCr(pay(bargains[0])!)}</span></span></a>
+    </div>
+  </header>
+
+  <section class="section" aria-labelledby="mv-h">
+    <div class="section-head"><h2 id="mv-h" class="h2">The most valuable players</h2><a class="more" href="/players/market-values/">Full ranking</a></div>
+    <div class="hm-mvp">
+      {top12.map((p, i) => { const t = byId[p.current!]; return (
+        <a class="mv-card" href={`/players/${p.slug}/`} style={`--tc:${t.color}`}>
+          <span class="rk">{i + 1}</span>
+          <div class="mv-shirt"><Jersey name={p.name} team={p.current} size={84} /></div>
+          <div class="mv-name">{p.name}</div>
+          <div class="mv-meta"><Flag c={p.country} /> {p.roleLabel} · {t.short}</div>
+          <div class="mv-val">{fmtCr(p.valuation!.value)}</div>
+          <div class="mv-sal">Salary {p.salaryNow ? fmtPay(p.salaryNow) : '—'}</div>
+        </a>); })}
+    </div>
+  </section>
+
+  <section class="section pl-two" aria-labelledby="bg-h">
+    <div>
+      <div class="section-head"><h2 id="bg-h" class="h2">Best bargains</h2><span class="small muted">value minus salary</span></div>
+      <div class="bg-grid">
+        {bargains.map((p, i) => (
+          <a class="bgc" href={`/players/${p.slug}/`}>
+            <span class="rk">{i + 1}</span>
+            <Jersey name={p.name} size={56} />
+            <span class="nm">{p.name}</span>
+            <span class="xs muted">{p.roleLabel}{p.current ? ` · ${byId[p.current].short}` : ''}</span>
+            <span class="bg-nums"><span>Paid <b>{fmtCr(pay(p)!)}</b></span><span>Worth <b class="red">{fmtCr(p.valuation!.value)}</b></span></span>
+            <span class="bg-x">{pay(p)! > 0 ? `${(p.valuation!.value / pay(p)!).toFixed(p.valuation!.value / pay(p)! >= 10 ? 0 : 1)}× his salary` : ''}</span>
+          </a>))}
+      </div>
+    </div>
+    <div>
+      <div class="section-head"><h2 class="h2">Where the money goes</h2><span class="small muted">2027 contracts by salary band</span></div>
+      <div class="bands">
+        {bands.map((b) => (
+          <div class="band"><span class="l">{b.l}</span><span class="tr"><i style={`width:${(b.n / maxBand) * 100}%`}></i></span><b>{b.n}</b><span class="xs muted">{fmtBig(b.spend)} paid · {fmtBig(b.value)} value</span></div>))}
+      </div>
+      <p class="src">{paid.length} players with a disclosed 2027 salary. The {bands[4].n} on ₹15 Cr or more take {Math.round((bands[4].spend / totalPay) * 100)}% of the payroll.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2 class="h2">All-time leaders</h2><a class="small" href="/records/">Full records →</a></div>
+    <div class="ld-grid">
+      {leaders.map((g) => { const [a, ...rest] = g.l; return (
+        <div class="ld">
+          <div class="ld-top"><Pict k={g.pict} size={26} /><span>{g.t}</span></div>
+          <a class="ld-hero" href={`/players/${a.slug}/`}><Jersey name={a.name} size={64} /><span><span class="nm">{a.name}</span><b>{fmtN(C(a)![g.k])}</b></span></a>
+          <ol start="2">{rest.map((p) => <li><a href={`/players/${p.slug}/`}>{p.name}</a><span>{fmtN(C(p)![g.k])}</span><i style={`width:${(C(p)![g.k] / C(a)![g.k]) * 100}%`}></i></li>)}</ol>
+        </div>); })}
+    </div>
+    <p class="src">IPL matches only, from Cricsheet ball-by-ball data (ODbL), checked against ESPNcricinfo’s IPL records. Catches include those taken as wicketkeeper, so keepers like MS Dhoni and Dinesh Karthik lead; ESPNcricinfo’s fielding list leaves those out (Virat Kohli, 126).</p>
+  </section>
+
+  {rising.length > 0 && (
+    <section class="section">
+      <div class="section-head"><h2 class="h2">Rising stars</h2><span class="small muted">in a 2027 squad, born 2002 or later, by estimated value</span></div>
+      <div class="rs-grid">
+        {rising.map((p) => (
+          <a class="rs" href={`/players/${p.slug}/`}>
+            <Jersey name={p.name} size={64} />
+            <span class="nm">{p.name}</span>
+            <span class="xs muted">{p.roleLabel} · age {NOW - p.born!}</span>
+            <span class="val">{fmtCr(p.valuation!.value)}</span>
+            <span class="xs muted">Salary {p.salaryNow ? fmtPay(p.salaryNow) : '—'}</span>
+            {p.iplCareer && <span class="xs">{p.iplCareer.m} matches · {p.iplCareer.r ? `${fmtN(p.iplCareer.r)} runs` : ''}{p.iplCareer.r && p.iplCareer.w ? ' · ' : ''}{p.iplCareer.w ? `${p.iplCareer.w} wkt${p.iplCareer.w === 1 ? '' : 's'}` : ''}</span>}
+          </a>))}
+      </div>
+    </section>
+  )}
+
+  <section class="section">
+    <div class="section-head"><h2 class="h2">Browse 2027 squads</h2><span class="small muted">players under contract · overseas in brackets</span></div>
+    <div class="sq-tiles">
+      {byTeam.map(({ f, n, os }) => (
+        <a class="sq" href={`?team=${f.id}#all`} style={`--tc:${f.color}`}>
+          <Team id={f.id} size="lg" label="none" link={false} />
+          <span><span class="tn">{f.short}</span><span class="n">{n} <small>({os})</small></span><span class="xs muted">{fmtCr(purse2027[f.id])} left</span></span>
+        </a>))}
+    </div>
+  </section>
+
+  <section class="section pl-two">
+    <div>
+      <div class="section-head"><h2 class="h2">By role</h2><span class="small muted">players with a recorded role</span></div>
+      <div class="role-tiles">
+        {roles.map((r) => (
+          <a class="rlt" href={`?role=${r.id}#all`}><Pict k={r.pict} size={34} /><span class="t">{r.t}</span><b>{fmtN(r.n)}</b><span class="xs muted">{r.sq} in 2027 squads</span></a>))}
+      </div>
+    </div>
+    <div>
+      <div class="section-head"><h2 class="h2">By country</h2></div>
+      <div class="ct-tiles">
+        {byCountry.map((x) => (
+          <a class="ct" href={`?country=${x.c}#all`}><Flag c={x.c} /><span>{countryName[x.c] ?? x.c}</span><b>{fmtN(x.n)}</b></a>))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2 class="h2">Hung up their boots</h2><a class="small" href="?status=retired#all">All retired players →</a></div>
+    <div class="rl-row">
+      {retired.map((p) => (
+        <a class="rl" href={`/players/${p.slug}/`}>
+          <Jersey name={p.name} size={60} />
+          <span class="nm">{p.name}</span>
+          <span class="xs muted">{p.ipl.length ? `${Math.min(...p.ipl.map((l) => l.season))}–${Math.max(...p.ipl.map((l) => l.season))}` : ''}</span>
+          <span class="crests">{exTeams(p).map((t) => <Team id={t} label="none" link={false} />)}</span>
+          <span class="xs">{C(p)!.r ? `${fmtN(C(p)!.r)} runs` : ''}{C(p)!.r && C(p)!.w ? ' · ' : ''}{C(p)!.w ? `${C(p)!.w} wkt${C(p)!.w === 1 ? '' : 's'}` : ''}</span>
+        </a>))}
+    </div>
+    <p class="src">Hung-up shirts mark retired players, in the colours of the club they played most IPL matches for.</p>
+  </section>
+
+  <section class="section" id="all">
+    <div class="section-head"><h2 class="h2">Every player</h2><span class="small muted">search, filter and sort</span></div>
+  <form class="filters" data-filters-for="ptable" role="search">
+    <input type="search" name="q" placeholder="Filter by name" aria-label="Filter by name" style="width:200px" />
+    <label>Team <select name="team"><option value="">All</option>{active.map((f) => <option value={f.id}>{f.short}</option>)}</select></label>
+    <label>Role <select name="role"><option value="">All</option><option value="BAT">Batter</option><option value="WK">Wicketkeeper</option><option value="AR">All-rounder</option><option value="BOWL">Bowler</option></select></label>
+    <label>Origin <select name="origin"><option value="">All</option><option value="ind">Indian</option><option value="os">Overseas</option></select></label>
+    <label>Country <select name="country"><option value="">All</option>{countries.map((c) => <option value={c}>{countryName[c] ?? c}</option>)}</select></label>
+    <label>Status <select name="status"><option value="">All</option>{Object.entries(statusLabel).map(([k, v]) => <option value={k}>{v}</option>)}</select></label>
+    <button type="reset" class="btn ghost">Clear</button>
+    <span class="count" data-count></span>
+  </form>
+
+  <div class="tbl-wrap">
+    <table class="t clip" id="ptable" data-table>
+      <thead><tr>
+        <th class="rank">#</th><th data-sort="text">Player</th><th>Nat.</th><th data-sort="text">Team</th><th data-sort="text" class="hide-m">Role</th>
+        <th data-sort="num" class="n hide-m">IPL M</th><th data-sort="num" class="n">Runs</th><th data-sort="num" class="n">Wkts</th>
+        <th data-sort="num" class="n hide-m">Salary</th><th data-sort="num" class="n">Est. value</th><th class="hide-m">Status</th>
+      </tr></thead>
+      <tbody>
+        {rows.map((p, i) => {
+          const c = p.iplCareer; const m = c?.m ?? Math.max(p.careerBat?.m ?? 0, p.careerBowl?.m ?? 0); const runs = c ? c.r : p.careerBat?.runs; const wk = c ? c.w : p.careerBowl?.wkts;
+          return (
+          <tr data-team={p.current ?? ''} data-role={p.role} data-origin={p.overseas ? 'os' : 'ind'} data-country={p.country} data-status={p.statusKind} data-q={`${p.name} ${p.aliases.join(' ')}`}>
+            <td class="rank">{i + 1}</td>
+            <td data-v={p.name}><Who name={p.name} /></td>
+            <td><Flag c={p.country} /></td>
+            <td data-v={p.current ?? exTeams(p)[0] ?? 'zz'}>{p.current ? <Team id={p.current} /> : exTeams(p).length ? <span class="crests ex" title="Former teams, most recent first">{exTeams(p).map((t) => <Team id={t} label="none" />)}</span> : <span class="muted small">—</span>}</td>
+            <td class="hide-m small">{p.roleLabel}</td>
+            <td class="n hide-m" data-v={m || ''}>{m || '—'}</td>
+            <td class="n" data-v={runs ?? ''}>{runs != null ? runs.toLocaleString('en-IN') : '—'}</td>
+            <td class="n" data-v={wk ?? ''}>{wk ?? '—'}</td>
+            <td class="n hide-m" data-v={(p.salaryNow ?? p.pay[p.pay.length - 1])?.amount ?? ''}>{p.salaryNow ? fmtPay(p.salaryNow) : p.pay.length ? <span class="muted">{fmtPay(p.pay[p.pay.length - 1])} ({p.pay[p.pay.length - 1].season})</span> : <span class="muted">—</span>}</td>
+            <td class="n strong" data-v={p.valuation?.value ?? ''}>{p.valuation ? fmtCr(p.valuation.value) : <span class="muted" style="font-weight:400">—</span>}</td>
+            <td class="hide-m"><span class={`tag ${p.statusKind === 'squad' ? 'ink' : p.statusKind === 'released' ? 'amber' : ''}`}>{statusLabel[p.statusKind]}</span></td>
+          </tr>); })}
+      </tbody>
+    </table>
+  </div>
+  <button class="btn ghost more-btn" type="button" data-unclip="ptable" data-more={`Show all ${fmtN(players.length)}`} data-less="Show top 15">Show all {fmtN(players.length)}</button>
+  <p class="empty" id="ptable-empty" hidden>No players match these filters. Try clearing one.</p>
+  <p class="src">Career columns cover IPL matches only, from Cricsheet ball-by-ball data. Salary = 2027 contract fee; for players not in a squad, their last IPL fee and season. Every player who has held an IPL contract since 2008 is listed.</p>
+  </section>
+</Base>

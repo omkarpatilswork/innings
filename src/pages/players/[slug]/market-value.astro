@@ -1,0 +1,30 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Team from '../../../components/Team.astro';
+import { players, type Player } from '../../../lib/registry';
+import { fmtCr } from '../../../data/auctions';
+import { MODEL } from '../../../lib/value';
+
+export function getStaticPaths() { return players.filter((p) => p.valuation).map((p) => ({ params: { slug: p.slug }, props: { p } })); }
+const { p } = Astro.props as { p: Player };
+const v = p.valuation!;
+const team = p.current ?? p.team2026;
+---
+<Base title={`${p.name} · market value`} section="Players" crumbs={[['Players', '/players/'], [p.name, `/players/${p.slug}/`], ['Market value']]} description={`How the Innings market value of ${p.name} (${fmtCr(v.value)}) is calculated, step by step.`}>
+  <header class="section" style="padding-top:24px">
+    <div class="kicker">★ Innings market value · updated {MODEL.asOf}</div>
+    <h1 class="h1" style="margin-top:6px">How we value {p.name}</h1>
+    <p style="margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">{team && <Team id={team} label="full" />}<span class="tag ink">{fmtCr(v.value)}</span></p>
+  </header>
+  <section class="section">
+    <div class="grid g-main">
+      <table class="t steps"><thead><tr><th>Step</th><th>Rule applied</th><th class="n">Running value</th></tr></thead>
+        <tbody>{v.steps.map((s, i) => <tr><td class="strong" style="width:170px"><span class="muted xs" style="margin-right:6px">{i + 1}</span>{s.label}</td><td class="muted">{s.detail}</td><td class="n strong">{s.value}</td></tr>)}</tbody></table>
+      <div>
+        <p class="note">A market value is what this player would cost at an IPL auction today. Like Transfermarkt, it combines form, age and demand. Unlike a crowd-sourced figure, every step is a published rule, so you can see exactly why the number moved.</p>
+        <p class="small" style="margin-top:14px">Form comes from the 2026 ball-by-ball record (<a href="https://cricsheet.org/" rel="noopener"><u>Cricsheet</u></a>). A market value is never below the player’s current salary.</p>
+        <p style="margin-top:16px"><a class="btn" href={`/players/${p.slug}/#value`}>← Back to {p.name}</a> <a class="btn ghost" href="/about/#valuation">Full method</a></p>
+      </div>
+    </div>
+  </section>
+</Base>

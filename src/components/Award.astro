@@ -1,0 +1,42 @@
+---
+// Original drawings of an IPL honour: cup (title), cap (Orange / Purple), star medal (Player of the tournament), medal (Player of the final).
+interface Props { kind: 'title' | 'orange' | 'purple' | 'pot' | 'final'; size?: number; uid: string }
+const { kind, size = 44, uid } = Astro.props;
+const g = `g-${uid}`, s = `s-${uid}`;
+const tone = { title: ['#E9C46A', '#B8862B', '#7A5714'], orange: ['#F7A24B', '#E0731C', '#9A4710'], purple: ['#9A7BD0', '#6C47AE', '#3F2873'], pot: ['#E9C46A', '#B8862B', '#7A5714'], final: ['#D9D4CB', '#A49E92', '#6B665C'] }[kind];
+---
+<svg class={`award a-${kind}`} width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+  <defs>
+    <linearGradient id={g} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color={tone[0]} /><stop offset=".55" stop-color={tone[1]} /><stop offset="1" stop-color={tone[2]} /></linearGradient>
+    <linearGradient id={s} x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#fff" stop-opacity="0" /><stop offset=".5" stop-color="#fff" stop-opacity=".75" /><stop offset="1" stop-color="#fff" stop-opacity="0" />
+    </linearGradient>
+    <clipPath id={`c-${uid}`}>
+      {kind === 'title' && <path d="M14 6h20v9c0 7-4.5 12-10 12s-10-5-10-12z M21 27h6v6h-6z M16 36h16v5H16z" />}
+      {(kind === 'orange' || kind === 'purple') && <path d="M8 30c0-10 7-18 16-18s16 8 16 18z M4 30h40c0 3-3 5-8 5H10c-4 0-6-2-6-5z" />}
+      {kind === 'pot' && <path d="M24 5l5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L24 33.7 12.8 39.6l2.1-12.5-9.1-8.9 12.6-1.8z" />}
+      {kind === 'final' && <circle cx="24" cy="28" r="14" />}
+    </clipPath>
+  </defs>
+  {kind === 'title' && <>
+    <path d="M14 9H8c0 6 3 10 7 10.5M34 9h6c0 6-3 10-7 10.5" fill="none" stroke={tone[1]} stroke-width="2.4" stroke-linecap="round" />
+    <path d="M14 6h20v9c0 7-4.5 12-10 12s-10-5-10-12z" fill={`url(#${g})`} />
+    <path d="M21 27h6v6h-6z" fill={tone[1]} /><path d="M16 36h16v5H16z" fill={tone[2]} /><path d="M18 33h12v3H18z" fill={tone[1]} />
+    <path d="M19 10v6c0 3 1.5 6 3.5 7" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round" />
+  </>}
+  {(kind === 'orange' || kind === 'purple') && <>
+    <path d="M8 30c0-10 7-18 16-18s16 8 16 18z" fill={`url(#${g})`} />
+    <path d="M24 12v18M16 15c2 5 3 10 3 15M32 15c-2 5-3 10-3 15" stroke={tone[2]} stroke-opacity=".35" stroke-width="1" fill="none" />
+    <circle cx="24" cy="12.5" r="1.8" fill={tone[2]} />
+    <path d="M4 30h40c0 3-3 5-8 5H10c-4 0-6-2-6-5z" fill={tone[2]} />
+  </>}
+  {kind === 'pot' && <>
+    <path d="M24 5l5.6 11.4 12.6 1.8-9.1 8.9 2.1 12.5L24 33.7 12.8 39.6l2.1-12.5-9.1-8.9 12.6-1.8z" fill={`url(#${g})`} stroke={tone[2]} stroke-width="1" stroke-linejoin="round" />
+  </>}
+  {kind === 'final' && <>
+    <path d="M17 4l7 10 7-10h-5l-2 3-2-3z" fill="#A8261C" /><path d="M17 4h-4l7 12 2-2zM31 4h4l-7 12-2-2z" fill="#7d1c14" />
+    <circle cx="24" cy="28" r="14" fill={`url(#${g})`} /><circle cx="24" cy="28" r="10" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.2" />
+    <text x="24" y="32.5" text-anchor="middle" font-size="12" font-weight="700" fill={tone[2]} font-family="'Schibsted Grotesk Variable', system-ui, sans-serif">F</text>
+  </>}
+  <g clip-path={`url(#c-${uid})`}><rect class="shine" x="-30" y="0" width="22" height="48" fill={`url(#${s})`} transform="skewX(-20)" /></g>
+</svg>

@@ -1,0 +1,15 @@
+---
+// Player cell: kit-colour jersey (number + initials) + linked name + one line of context.
+import { playerByName } from '../lib/registry';
+import Jersey from './Jersey.astro';
+interface Props { name: string; meta?: string; team?: string | null }
+const { name, meta, team } = Astro.props;
+const p = playerByName[name];
+---
+<div class="who">
+  <Jersey name={name} team={team} />
+  <div>
+    {p ? <a href={`/players/${p.slug}/`}>{name}</a> : <span class="strong">{name}</span>}
+    {(meta ?? (p ? `${p.countryLabel} · ${p.roleLabel}` : '')) && <div class="meta">{meta ?? `${p!.countryLabel} · ${p!.roleLabel}`}</div>}
+  </div>
+</div>

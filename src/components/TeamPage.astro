@@ -1,0 +1,437 @@
+---
+import Base from '../layouts/Base.astro';
+import Team from './Team.astro';
+import Who from './Who.astro';
+import Flag from './Flag.astro';
+import Trophies from './Trophies.astro';
+import Moves from './Moves.astro';
+import { type Franchise, nameIn, byId } from '../data/franchises';
+import { seasons, season2026TeamLeaders } from '../data/seasons';
+import { squad, purse2027, squadNotes, trades2027, released2027, retired, CAP_2027 } from '../data/squads';
+import { teamLeaders, teamAllTime, teamPlayers } from '../lib/stats';
+import Board from './Board.astro';
+import Jersey from './Jersey.astro';
+import { kitSeasons, colourOf } from '../data/kitSeasons';
+import { coach } from '../data/coaches';
+import { eraFor } from '../data/kitEras';
+import { hallOfFame } from '../data/hallOfFame';
+import { MODEL } from '../lib/value';
+import { history, rowFor, resLabel, ordinal, staff2027, kits, captaincy, allTime, leaders, potmComplete, type Lead } from '../data/teamHistory';
+import { P } from '../lib/registry';
+import { fmtCr } from '../data/auctions';
+import { events, salaryHistory, fmtPay } from '../lib/salary';
+import { members, moves, type Move } from '../lib/seasonSquad';
+
+interface Props { f: Franchise; view: 'main' | number }
+const { f, view } = Astro.props;
+const isActive = f.lastSeason === null;
+const season: number | null = view === 'main' ? (isActive ? 2027 : null) : view;   // squad shown on this page
+const isMain = view === 'main';
+const TABS = Array.from({ length: 20 }, (_, i) => 2027 - i).filter((y) => (y === 2027 ? isActive : f.seasons.includes(y)));
+
+// ---------- squad rows ----------
+type Row = { player: string; how: string; from?: string | null; to?: string | null; since?: number | null; resigned?: boolean; debut?: boolean };
+const after26 = isActive ? new Map(squad(f.id, 2026).map((r) => [r.player, r])) : new Map();
+let rows: Row[] = [];
+if (season === 2027) rows = squad(f.id, 2027).map((r) => { const p = P(r.player); return { player: r.player, how: r.how, from: r.from ?? p?.signedFrom ?? null, to: r.to, since: p?.since ?? null, resigned: p?.resigned, debut: !!p?.since && !p?.signedFrom }; });
+else if (season) rows = members(f.id, season).map((m) => ({ player: m.player, how: 'In squad', from: m.from, since: m.since, resigned: m.resigned, debut: m.debut }));
+const gone = (r: Row) => ['Released', 'Traded out'].includes(r.how);
+const inSquad = rows.filter((r) => !gone(r));
+const ps = inSquad.map((r) => P(r.player)).filter(Boolean);
+const ageOf = (n: string, y: number) => { const p = P(n); return p?.born ? y - p.born : null; };
+const ageYear = season === 2027 ? 2026 : season ?? 2026;
+const ages = inSquad.map((r) => ageOf(r.player, ageYear)).filter((a): a is number => a != null);
+const avgAge = ages.length ? (ages.reduce((a, b) => a + b, 0) / ages.length).toFixed(1) : '—';
+const overseas = ps.filter((p) => p!.overseas).length;
+const payIn = (n: string, s: number) => salaryHistory(n).find((x) => x.season === s && x.team === f.id) ?? salaryHistory(n).find((x) => x.season === s);
+const salaryTotal = season ? inSquad.reduce((t, r) => t + (payIn(r.player, season)?.amount ?? 0), 0) : 0;
+const mvTotal = ps.reduce((t, p) => t + (p!.valuation?.value ?? 0), 0);
+const unvalued = ps.filter((p) => !p!.valuation).length;
+const sorted = [...rows].sort((a, b) => (gone(a) ? 1 : 0) - (gone(b) ? 1 : 0)
+  || (season === 2027 ? (P(b.player)?.valuation?.value ?? 0) - (P(a.player)?.valuation?.value ?? 0) : (payIn(b.player, season!)?.amount ?? 0) - (payIn(a.player, season!)?.amount ?? 0)));
+
+// ---------- header facts ----------
+const recordBuy = events.filter((e) => e.team === f.id && e.kind === 'A' && e.amount != null).sort((a, b) => b.amount! - a.amount!)[0];
+const last = history[f.id]?.filter((r) => r.res !== 'SUS').at(-1);
+const row = season && season <= 2026 ? rowFor(f.id, season) : null;
+const st = staff2027[f.id];
+const kitNow = kits[f.id]?.at(-1);
+const yearsIn = 2027 - f.firstSeason;
+const check = isActive ? Math.round((salaryTotal + purse2027[f.id]) * 100) / 100 : 0;
+const diff = Math.round((check - CAP_2027) * 100) / 100;
+const capsIn = (y: number) => { const s = seasons.find((x) => x.year === y); return { o: s?.orange.team === f.id ? s!.orange : null, p: s?.purple.team === f.id ? s!.purple : null }; };
+
+// ---------- season stats ----------
+// Leaders computed from Cricsheet ball-by-ball data (every match), falling back to the compiled table
+const TL = season && season <= 2026 ? teamLeaders(f.id, season) : null;
+const sl = TL ? {
+  runs: TL.runs[0] ? { n: TL.runs[0].n, v: TL.runs[0].v } : undefined,
+  wkts: TL.wkts.length > 1 ? TL.wkts : TL.wkts[0],
+  catches: TL.catches,
+  potm: TL.potm.map((x) => [x.n, x.v] as [string, number]),
+} : season && season <= 2026 ? { ...(leaders[season]?.[f.id] ?? {}) } : null;
+const compiled = !TL && sl && [sl.runs, ...[sl.wkts].flat(), ...(sl.catches ?? [])].some((x) => (x as Lead | undefined)?.c);
+
+// ---------- moves ----------
+let mv: { arrivals: Move[]; departures: Move[]; prevSeason: number | null } | null = null;
+if (season === 2027 && isActive) {
+  mv = {
+    arrivals: trades2027.filter((t) => t.to === f.id).map((t) => ({ player: t.player, club: t.from, fee: t.fee ?? null, how: 'Trade' })),
+    departures: [...trades2027.filter((t) => t.from === f.id).map((t) => ({ player: t.player, club: t.to, fee: t.fee ?? null, how: 'Trade' })),
+      ...(released2027[f.id] ?? []).map((p) => ({ player: p, club: null, fee: salaryHistory(p).find((x) => x.season === 2026)?.amount ?? null, how: retired.has(p) ? 'Retired' : 'Released' }))],
+    prevSeason: 2026,
+  };
+} else if (season && season <= 2026) mv = moves(f.id, season);
+
+// ---------- main-page data ----------
+const caps = captaincy[f.id] ?? [];
+const topCap = [...caps].sort((a, b) => b.m - a.m)[0];
+const bestCap = caps.filter((c) => c.m >= 14).map((c) => ({ ...c, pct: (c.w / Math.max(1, c.m - (c.nr ?? 0))) * 100 })).sort((a, b) => b.pct - a.pct)[0];
+const at = teamAllTime(f.id);
+const buys = events.filter((e) => e.team === f.id && e.kind === 'A' && e.amount != null).sort((a, b) => b.amount! - a.amount!).slice(0, 10);
+
+// ---------- all-time players, hall of fame, coaches, kits ----------
+const TP = isMain ? teamPlayers(f.id) : [];
+const contrib = (a: (typeof TP)[number]['a']) => a.r + a.w * 25 + a.ct * 8;
+const allPlayers = [...TP].sort((a, b) => contrib(b.a) - contrib(a.a)).slice(0, 30);
+const topN = (k: (x: (typeof TP)[number]) => number, n = 5) => [...TP].sort((a, b) => k(b) - k(a)).filter((x) => k(x) > 0).slice(0, n);
+const spanOf = (x: { first: number; last: number }) => (x.first === x.last ? `${x.first}` : `${x.first}–${String(x.last).slice(2)}`);
+const boardRows = (list: typeof TP, v: (x: (typeof TP)[number]) => number, show?: (x: (typeof TP)[number]) => string) => list.map((x) => ({ name: x.name, team: f.id, v: v(x), show: show?.(x), sub: `${spanOf(x)} · ${x.a.m} m` }));
+const titlesWith = (x: (typeof TP)[number]) => seasons.filter((s) => s.champion === f.id && x.seasons.includes(s.year)).map((s) => s.year);
+const capsWith = (name: string) => seasons.flatMap((s) => [s.orange.player === name && s.orange.team === f.id ? `Orange Cap ${s.year}` : null, s.purple.player === name && s.purple.team === f.id ? `Purple Cap ${s.year}` : null]).filter(Boolean) as string[];
+const hofNames = hallOfFame[f.id] ?? [...TP].sort((a, b) => contrib(b.a) - contrib(a.a)).slice(0, 4).map((x) => x.name);
+const hof = hofNames.map((n) => TP.find((x) => x.name === n)).filter((x): x is (typeof TP)[number] => !!x);
+const capRec = (n: string) => (captaincy[f.id] ?? []).find((c) => c.player === n);
+const headIn = (y: number) => (y === 2027 ? st?.coach ?? null : rowFor(f.id, y)?.coach || null);
+const coachYears = Array.from({ length: 20 }, (_, i) => 2027 - i).filter((y) => (y === 2027 ? isActive : f.seasons.includes(y)) && rowFor(f.id, y)?.res !== 'SUS');
+const headChanged27 = isActive && (st?.coach ?? null) !== (rowFor(f.id, 2026)?.coach ?? null);
+const staffRow = (y: number) => ({ y, head: headIn(y), bat: coach(f.id, y, 'bat', headChanged27), bowl: coach(f.id, y, 'bowl', headChanged27), field: coach(f.id, y, 'field', headChanged27) });
+const kitRows = (kits[f.id] ?? []).length ? [...kits[f.id]].reverse() : [{ period: `${f.firstSeason}–${f.lastSeason ?? 'present'}`, supplier: '', sponsor: '' }];
+const kitYear = (period: string) => { const m = period.match(/(\d{4})/); return m ? +m[1] : f.firstSeason; };
+const kitPeriods = (kits[f.id] ?? []).map((k) => { const m = k.period.match(/(\d{4})(?:\s*[–-]\s*(\d{4}|present))?/); const a = m ? +m[1] : 0; const b = !m?.[2] ? a : m[2] === 'present' ? 2027 : +m[2]; return { ...k, a, b }; });
+const kitPeriod = (y: number) => [...kitPeriods].reverse().find((p) => p.a <= y && p.b >= y) ?? null;
+const kitCards = (kitSeasons[f.id] ?? f.seasons.filter((y) => y <= 2026 && rowFor(f.id, y)?.res !== 'SUS').map((y) => { const e = eraFor(f.id, y)!; return { year: y, body: '__' + e.body, trim: '__' + e.trim, accent: '__' + e.accent, note: 'No season-by-season kit description in our sources; shown in the franchise’s colours.' } as any; })).slice().reverse();
+const kitEraStrip = [...kitCards].reverse();
+const seasonStaff = season ? staffRow(season) : null;
+
+const title = isMain ? f.name : `${f.name} · ${season === 2027 ? '2027 squad' : `IPL ${season}`}`;
+const crumbs: [string, string?][] = isMain ? [['Teams', '/teams/'], [f.name]] : [['Teams', '/teams/'], [f.name, `/teams/${f.slug}/`], [String(season)]];
+const statCell = (label: string, l?: Lead | Lead[] | null, unit = '') => ({ label, l: Array.isArray(l) ? l : l ? [l] : [], unit });
+---
+<Base title={title} section="Teams" crumbs={crumbs} description={`${f.name}: squad with salaries and market values, season finishes, captains, coaches, kits, honours and transfers.`}>
+  <header class="club">
+    <div style="display:grid;gap:10px;justify-items:center">
+      <span style={`width:120px;height:120px;display:grid;place-items:center;border-bottom:6px solid ${f.color}`} class="crest">
+        <Team id={f.id} size="lg" label="none" link={false} />
+      </span>
+    </div>
+    <div>
+      <div class="kicker">{isActive ? `${f.city} · since ${f.firstSeason}` : `Defunct · ${f.firstSeason}–${f.lastSeason}`}</div>
+      <h1 class="h1" style="margin:4px 0 16px">{season && season <= 2026 ? nameIn(f, season).name : f.name}{!isMain && <span class="muted" style="font-size:.55em;margin-left:10px">{season === 2027 ? '2027' : season}</span>}</h1>
+      <Trophies team={f.id} titles={f.titles} runnersUp={f.runnersUp} />
+      <div class="facts2">
+        {row && <div><span>Finish:</span> <b>{row.res === 'SUS' ? 'Suspended' : `${row.rank ? ordinal(row.rank) + ' · ' : ''}${resLabel(row)}`}</b></div>}
+        {row && row.league && <div><span>League stage:</span> <b>{ordinal(row.league)}</b></div>}
+        {row && <div><span>Captain:</span> <b>{row.captains.join(', ') || '—'}</b></div>}
+        {row && <div><span>Head coach:</span> <b>{row.coach || '—'}</b></div>}
+        {season === 2027 && st && <div><span>Captain:</span> <b>{st.captain ?? 'To be named'}</b></div>}
+        {season === 2027 && st && <div><span>Head coach:</span> <b>{st.coach}</b></div>}
+        {season && <div><span>Squad size:</span> <b>{inSquad.length}</b>{season === 2027 && <span> (before auction)</span>}</div>}
+        {season && <div><span>Average age:</span> <b>{avgAge}</b></div>}
+        {season && <div><span>Overseas:</span> <b>{overseas}</b> <span>{inSquad.length ? `${Math.round((overseas / inSquad.length) * 100)} %` : ''}</span></div>}
+        <div><span>Home ground:</span> <b>{f.venue}</b></div>
+        {isMain && recordBuy && <div><span>Record buy:</span> <b style="color:var(--red)">{fmtCr(recordBuy.amount!)}</b> <span>{recordBuy.player}, {recordBuy.season}</span></div>}
+        {season && <div><span>Salary bill {season}:</span> <b>{fmtCr(salaryTotal)}</b></div>}
+        {season === 2027 && isActive && <div style="grid-column:1/-1"><span>Purse check:</span> salary bill + purse left = <b>{fmtCr(check)}</b> of the ₹{CAP_2027} Cr cap {Math.abs(diff) < 0.06 ? <span style="color:var(--green)">· reconciles ✓</span> : <span style="color:var(--amber)">· {diff > 0 ? '+' : '−'}{fmtCr(Math.abs(diff))} unexplained (unpublished trade, replacement or capped-bid amounts)</span>}</div>}
+        {isMain && f.names.length > 1 && <div style="grid-column:1/-1"><span>Previously:</span> {f.names.slice(0, -1).map((n) => `${n.name} (${n.from}–${n.to})`).join(', ')}</div>}
+        {isMain && f.note && <div style="grid-column:1/-1" class="muted">{f.note}</div>}
+      </div>
+    </div>
+    <aside>
+      <div class="leaguebox">
+        <span class="lg">IPL</span>
+        <b>Indian Premier League</b>
+        <span><span class="muted">League level:</span> <Flag c="IND" /> Top tier</span>
+        {last && <span><span class="muted">{last.year} finish:</span> <b>{last.rank ? `${ordinal(last.rank)} · ` : ''}{resLabel(last)}</b></span>}
+        <span><span class="muted">In league:</span> <b>{isActive ? `${yearsIn} years` : `${f.firstSeason}–${f.lastSeason}`}</b></span>
+      </div>
+      {isActive && (season === 2027 || isMain) ? (
+        <div class="mvbox">
+          <div class="big"><small>₹</small>{mvTotal.toFixed(2)}<small style="margin-left:6px">Cr</small></div>
+          <div class="sub">Total market value of the 2027 squad · {inSquad.length - unvalued} of {inSquad.length} players valued · <a href="/about/#valuation" style="color:inherit"><u>method</u></a></div>
+        </div>
+      ) : season ? (
+        <div class="mvbox">
+          <div class="big"><small>₹</small>{salaryTotal.toFixed(2)}<small style="margin-left:6px">Cr</small></div>
+          <div class="sub">Salary bill, IPL {season} · {inSquad.length} players with a fee in our sources</div>
+        </div>
+      ) : null}
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn" type="button" data-follow={`team:${f.id}`} data-label={f.name} data-href={`/teams/${f.slug}/`} aria-pressed="false"><span class="star">☆</span><span class="lbl">Follow</span></button>
+        {isActive && <span class="btn ghost" style="cursor:default">Purse left {fmtCr(purse2027[f.id])}</span>}
+      </div>
+    </aside>
+  </header>
+
+  <nav class="tabs" aria-label="Team pages">
+    <a href={`/teams/${f.slug}/`} aria-current={isMain ? 'page' : undefined}>Main</a>
+    {TABS.map((y) => <a href={`/teams/${f.slug}/${y}/`} aria-current={view === y ? 'page' : undefined}>{y}</a>)}
+  </nav>
+
+  {isMain && (
+    <section class="section" style="padding-top:28px">
+      <div class="grid g-2" style="gap:40px">
+        <div>
+          <div class="section-head"><h2 class="h2">Club</h2></div>
+          <dl class="infobox">
+            <dt>Founded</dt><dd>{f.firstSeason}{!isActive && ` · defunct after ${f.lastSeason}`}</dd>
+            <dt>Home ground</dt><dd>{f.venue}, {f.city}</dd>
+            {st && <><dt>Captain 2027</dt><dd>{st.captain ?? <span class="muted" style="font-weight:400">To be named</span>}</dd><dt>Head coach</dt><dd>{st.coach}</dd></>}
+            {!st && last && <><dt>Last captain</dt><dd>{last.captains.join(', ')}</dd><dt>Last coach</dt><dd>{last.coach || '—'}</dd></>}
+            {kitNow && <><dt>Kit supplier</dt><dd>{kitNow.supplier || <span class="muted" style="font-weight:400">Not stated in our sources</span>}</dd><dt>Shirt sponsor (front)</dt><dd>{kitNow.sponsor || '—'}</dd></>}
+            {isActive && !kitNow && <><dt>Kit &amp; sponsor</dt><dd class="muted" style="font-weight:400">Not stated in our sources</dd></>}
+          </dl>
+        </div>
+        <div>
+          <div class="section-head"><h2 class="h2">All-time leaders</h2><span class="small muted">IPL, for this franchise</span></div>
+          <div class="statgrid" style="grid-template-columns:1fr 1fr">
+            <div><div class="k">Most runs</div>{at.runs ? <><div class="v">{at.runs[1] ?? '—'}</div><Who name={at.runs[0]} team={f.id} meta=" " /></> : <div class="v muted">—</div>}</div>
+            <div><div class="k">Most wickets</div>{at.wkts ? <><div class="v">{at.wkts[1] ?? '—'}</div><Who name={at.wkts[0]} team={f.id} meta=" " /></> : <div class="v muted">—</div>}</div>
+            <div><div class="k">Most games as captain</div>{topCap ? <><div class="v">{topCap.m}</div><Who name={topCap.player} team={f.id} meta={`${topCap.w} won · ${topCap.span}`} /></> : <div class="v muted">—</div>}</div>
+            <div><div class="k">Best captain win rate</div>{bestCap ? <><div class="v">{bestCap.pct.toFixed(1)}%</div><Who name={bestCap.player} team={f.id} meta={`${bestCap.m} games · min. 14`} /></> : <div class="v muted">—</div>}</div>
+          </div>
+          {at.catches && <p class="small" style="margin-top:10px">Most catches: <b>{at.catches[0]}</b>{at.catches[1] != null && ` (${at.catches[1]})`}</p>}
+          <p class="src">Runs, wickets and catches counted from every match for this franchise (Cricsheet, 2008–2026). Captaincy from franchise pages on Wikipedia; a dash means the figure is not stated there yet.</p>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {isMain && TP.length > 0 && (
+    <section class="section" id="players">
+      <div class="section-head"><h2 class="h2">All-time players</h2><span class="small muted">{TP.length} players have played for {f.short} · franchise matches only</span></div>
+      <div class="boards three">
+        <Board title="Most runs" rows={boardRows(topN((x) => x.a.r), (x) => x.a.r)} />
+        <Board title="Most wickets" rows={boardRows(topN((x) => x.a.w * 1000 - (x.a.econ ?? 0)), (x) => x.a.w)} />
+        <Board title="Player of the Match" rows={boardRows(topN((x) => x.a.potm * 1000 + x.a.m), (x) => x.a.potm)} />
+        <Board title="Most sixes" rows={boardRows(topN((x) => x.a.x6), (x) => x.a.x6)} />
+        <Board title="Most catches" rows={boardRows(topN((x) => x.a.ct + x.a.st), (x) => x.a.ct + x.a.st)} />
+        <Board title="Most matches" rows={boardRows(topN((x) => x.a.m), (x) => x.a.m)} />
+      </div>
+      <div class="tbl-wrap" style="margin-top:22px"><table class="t compact rec clip" data-table id="atp"><thead><tr>
+        <th class="rank">#</th><th>Player</th><th data-sort="num" class="n hide-m">Span</th><th data-sort="num" class="n">M</th><th data-sort="num" class="n">Runs</th><th data-sort="num" class="n hide-m">Avg</th><th data-sort="num" class="n hide-m">SR</th><th class="n hide-m">100/50</th><th data-sort="num" class="n hide-m">6s</th>
+        <th data-sort="num" class="n">Wkts</th><th data-sort="num" class="n hide-m">Econ</th><th class="n hide-m">Best</th><th data-sort="num" class="n hide-m">Ct</th><th data-sort="num" class="n">POTM</th>
+      </tr></thead><tbody>
+        {allPlayers.map((x, i) => <tr>
+          <td class="rank">{i + 1}</td><td><Who name={x.name} team={f.id} meta={spanOf(x)} /></td><td class="n hide-m small muted" data-v={x.first}>{spanOf(x)}</td><td class="n">{x.a.m}</td>
+          <td class="n strong" data-v={x.a.r}>{x.a.r.toLocaleString('en-IN')}</td><td class="n hide-m" data-v={x.a.avg ?? 0}>{x.a.avg?.toFixed(1) ?? '–'}</td><td class="n hide-m" data-v={x.a.sr ?? 0}>{x.a.sr?.toFixed(1) ?? '–'}</td>
+          <td class="n hide-m">{x.a.h}/{x.a.f}</td><td class="n hide-m">{x.a.x6}</td><td class="n strong" data-v={x.a.w}>{x.a.w}</td><td class="n hide-m" data-v={x.a.econ ?? 99}>{x.a.bb >= 60 ? x.a.econ?.toFixed(2) : '–'}</td>
+          <td class="n hide-m">{x.a.best ? `${x.a.best[0]}/${x.a.best[1]}` : '–'}</td><td class="n hide-m" data-v={x.a.ct + x.a.st}>{x.a.ct + x.a.st}</td><td class="n" data-v={x.a.potm}>{x.a.potm}</td></tr>)}
+      </tbody></table></div>
+      <button class="btn ghost more-btn" type="button" data-unclip="atp">Show all 30</button>
+      <p class="src">Top 30 by contribution (runs + 25 × wickets + 8 × catches) for {f.short} only, every match {f.firstSeason}–2026, from Cricsheet ball-by-ball data. Click a heading to re-sort.</p>
+    </section>
+  )}
+
+  {season && (
+    <section class="section" id="squad" style="padding-top:28px">
+      <div class="section-head" style="flex-wrap:wrap">
+        <h2 class="h2">{season === 2027 ? (isMain ? 'Current squad · IPL 2027, before the auction' : 'Squad · IPL 2027, before the auction') : `Squad · IPL ${season} as ${nameIn(f, season).name}`}</h2>
+      </div>
+      <form class="filters" data-filters-for="sq">
+        <label>Role <select name="role"><option value="">All</option><option value="BAT">Batters</option><option value="WK">Wicketkeepers</option><option value="AR">All-rounders</option><option value="BOWL">Bowlers</option></select></label>
+        <label>Origin <select name="origin"><option value="">All</option><option value="ind">Indian</option><option value="os">Overseas</option></select></label>
+        <span class="count" data-count></span>
+      </form>
+      <div class="tbl-wrap">
+        <table class="t" id="sq" data-table>
+          <thead><tr>
+            <th class="rank hide-m">#</th><th data-sort="text">Player</th><th data-sort="num" class="n hide-m">Age</th><th>Nat.</th>
+            <th data-sort="text" class="hide-m">Signed from</th><th data-sort="num" class="n hide-m">Since</th>
+            <th data-sort="num" class="n">Salary {season}</th><th data-sort="num" class="n">Market value{season !== 2027 && <span class="muted"> (now)</span>}</th>
+          </tr></thead>
+          <tbody>
+            {sorted.map((r, i) => { const p = P(r.player); const a = ageOf(r.player, ageYear); const pay = payIn(r.player, season); const g = gone(r); const nx = season === 2026 ? after26.get(r.player) : null; return (
+              <tr data-role={p?.role ?? ''} data-origin={p?.overseas ? 'os' : 'ind'} style={g ? 'opacity:.62' : ''}>
+                <td class="rank hide-m">{i + 1}</td>
+                <td data-v={r.player}>
+                  <Who name={r.player} team={f.id} meta={`${p?.roleLabel ?? 'Player'}${r.how === 'Traded in' ? ` · traded in from ${byId[r.from!]?.short}` : ''}${g ? ` · ${r.how.toLowerCase()}${r.to ? ` to ${byId[r.to].short}` : ''}` : ''}${nx && nx.how !== 'Retained' && nx.how !== 'Unconfirmed' ? ` · ${nx.how.toLowerCase()} after 2026${nx.to ? ` (${byId[nx.to].short})` : ''}` : ''}`} />
+                </td>
+                <td class="n hide-m" data-v={a ?? ''}>{a ?? '—'}</td>
+                <td>{p && <Flag c={p.country} />}</td>
+                <td class="hide-m" data-v={r.from ?? (r.debut ? 'zz' : '')}>{r.resigned && r.from ? <span class="small"><Team id={r.from} /> <span class="muted">re-signed</span></span> : r.from && !r.debut ? <Team id={r.from} /> : r.since ? <span class="tag">IPL debut</span> : <span class="muted">—</span>}</td>
+                <td class="n hide-m since" data-v={r.since ?? ''}>{r.since ?? <span class="muted">—</span>}</td>
+                <td class="n" data-v={pay?.amount ?? ''}>{pay ? <>{fmtPay(pay)}{pay.status === 'carried' && <div class="status-c">carried</div>}</> : <span class="muted">—</span>}</td>
+                <td class="n strong" data-v={p?.valuation?.value ?? ''}>{p?.valuation ? fmtCr(p.valuation.value) : <span class="muted" style="font-weight:400">—</span>}</td>
+              </tr>); })}
+          </tbody>
+        </table>
+      </div>
+      <p class="empty" id="sq-empty" hidden>No players match.</p>
+      <p class="src">
+        {season === 2027 ? 'Squad: post-retention list, 17 Nov 2026 (Wisden); 2027 trade fees from Business Today.' : `Squad rebuilt from each player’s IPL fee history (retentions, auctions and trades listed for ${season}); players who appeared in a ${season} match but have no fee in our sources are added from Cricsheet match data, with the fee shown as a dash.`}
+        {' '}“Since” = first season of the current unbroken stint here. Jerseys show the 2026 shirt number where one is listed. Market value = Innings market value today, not a salary.
+      </p>
+    </section>
+  )}
+
+  {sl && (
+    <section class="section">
+      <div class="section-head"><h2 class="h2">IPL {season} in numbers</h2><span class="small muted">{nameIn(f, season!).name}</span></div>
+      <div class="statgrid">
+        {[statCell('Most runs', sl.runs), statCell('Most wickets', sl.wkts), statCell('Most catches', sl.catches)].map((c) => (
+          <div><div class="k">{c.label}</div>
+            {c.l.length ? <><div class="v">{c.l[0].v}{c.l.some((x) => x.c) && <sup class="muted" style="font-size:14px">†</sup>}</div>{c.l.map((x) => <Who name={x.n} team={f.id} meta=" " />)}</> : <><div class="v muted">—</div><div class="xs muted">Not in our sources yet</div></>}
+          </div>))}
+        <div><div class="k">Most Player of the Match</div>
+          {sl.potm?.length ? <><div class="v">{sl.potm[0][1]}</div>{sl.potm.slice(0, 3).map(([n]) => <Who name={n} team={f.id} meta=" " />)}{sl.potm.length > 3 && <div class="xs muted">+{sl.potm.length - 3} more with {sl.potm[0][1]}</div>}</> : <><div class="v muted">—</div><div class="xs muted">Match awards for {season} not yet tallied</div></>}
+        </div>
+      </div>
+      <p class="src">{TL ? <>Team leaders computed from every {season} match in <a href="https://cricsheet.org/" rel="noopener"><u>Cricsheet</u></a> ball-by-ball data (ODbL). Most Player of the Match awards = this season’s MVP measure; every match counted.</> : <>Team leaders from Wikipedia team-season pages.{compiled && ' † compiled from season reports, not yet cross-checked against a second source.'}</>}</p>
+    </section>
+  )}
+
+  {seasonStaff && (seasonStaff.head || seasonStaff.bat.name || seasonStaff.bowl.name || seasonStaff.field.name) && (
+    <section class="section">
+      <div class="section-head"><h2 class="h2">Coaching staff · {season}</h2><a class="more" href={`/teams/${f.slug}/#coaches`}>All seasons</a></div>
+      <div class="staff-grid">
+        {[['Head coach', seasonStaff.head ? { name: seasonStaff.head } : { name: null }], ['Batting', seasonStaff.bat], ['Bowling', seasonStaff.bowl], ['Fielding', seasonStaff.field]].map(([k, c]: any) => (
+          <div><div class="k">{k}</div><div class="v">{c.name ?? <span class="muted">Not named in our sources</span>}{c.carried && <sup title="Carried over from 2026; no change announced yet">‡</sup>}</div></div>))}
+      </div>
+    </section>
+  )}
+
+  {mv && (
+    <section class="section">
+      <div class="section-head"><h2 class="h2">{season === 2027 ? 'Joined and left for 2027' : `Arrivals and departures · ${season}`}</h2><span class="small muted">{mv.prevSeason ? `compared with the ${mv.prevSeason} squad` : 'first season: founding squad'}</span></div>
+      <Moves arrivals={mv.arrivals} departures={mv.departures} team={f.id} season={season!} />
+    </section>
+  )}
+
+  {isMain && (
+    <section class="section">
+      <div class="section-head"><h2 class="h2">Season by season</h2><span class="small muted">final standing, captains and each season’s top run-scorer and wicket-taker</span></div>
+      <div class="tbl-wrap">
+        <table class="t compact">
+          <thead><tr><th>Season</th><th class="hide-m">Played as</th><th>Finish</th><th class="hide-m">League</th><th>Captain</th><th>Most runs</th><th class="hide-m">Most wickets</th></tr></thead>
+          <tbody>
+            {[...(history[f.id] ?? [])].reverse().map((r) => { const c = capsIn(r.year); const L = r.res === 'SUS' ? null : teamLeaders(f.id, r.year); return (
+              <tr>
+                <td>{TABS.includes(r.year) ? <a class="strong" href={`/teams/${f.slug}/${r.year}/`}>{r.year}</a> : <a class="strong" href={`/seasons/${r.year}/`}>{r.year}</a>}</td>
+                <td class="small hide-m">{nameIn(f, r.year).name}</td>
+                <td><span class="finish">
+                  {r.res === 'SUS' ? <span class="tag">Suspended</span> : <><span class="rk">{r.rank ? ordinal(r.rank) : '—'}</span>
+                  {r.res === 'C' ? <span class="tag ink"><svg class="mini-ic" viewBox="0 0 44 52" aria-hidden="true" style="width:12px;height:14px;vertical-align:-2px"><path d="M12 4h20v10c0 7-4.5 12-10 12S12 21 12 14V4z" fill="#C9A646"/><path d="M19 26h6v8h-6zM13 38h18v6H13zM16 34h12v4H16z" fill="#C9A646"/></svg> Champions</span> : r.res === 'RU' ? <span class="tag">Runners-up</span> : r.res === 'L' ? <span class="muted small">League stage</span> : <span class="small">{resLabel(r)}</span>}</>}
+                  {c.o && <span title={`Orange Cap: ${c.o.player} (${c.o.value} runs)`}><svg class="mini-ic" viewBox="0 0 44 40" aria-label="Orange Cap"><path d="M6 26c0-11 6-18 15-18s14 7 14 16v2z" fill="#E8812A" stroke="#1A1915" stroke-width="2"/><path d="M35 26c-9 0-21 1-29 0-2 0-3 3 0 4 8 2 22 1 33-1 2-1 1-3-4-3z" fill="#E8812A" stroke="#1A1915" stroke-width="2"/></svg></span>}
+                  {c.p && <span title={`Purple Cap: ${c.p.player} (${c.p.value} wickets)`}><svg class="mini-ic" viewBox="0 0 44 40" aria-label="Purple Cap"><path d="M6 26c0-11 6-18 15-18s14 7 14 16v2z" fill="#6A3D9A" stroke="#1A1915" stroke-width="2"/><path d="M35 26c-9 0-21 1-29 0-2 0-3 3 0 4 8 2 22 1 33-1 2-1 1-3-4-3z" fill="#6A3D9A" stroke="#1A1915" stroke-width="2"/></svg></span>}
+                </span></td>
+                <td class="n hide-m">{r.league ? ordinal(r.league) : '—'}</td>
+                <td class="small">{r.captains.join(', ') || '—'}</td>
+                <td class="small sl">{L?.runs[0] ? <>{P(L.runs[0].n) ? <a href={`/players/${P(L.runs[0].n)!.slug}/`} class="nm">{L.runs[0].n}</a> : <span class="nm">{L.runs[0].n}</span>} <b>{L.runs[0].v}</b></> : <span class="muted">—</span>}</td>
+                <td class="small sl hide-m">{L?.wkts[0] ? <>{P(L.wkts[0].n) ? <a href={`/players/${P(L.wkts[0].n)!.slug}/`} class="nm">{L.wkts[0].n}</a> : <span class="nm">{L.wkts[0].n}</span>} <b>{L.wkts[0].v}</b></> : <span class="muted">—</span>}</td>
+              </tr>); })}
+          </tbody>
+        </table>
+      </div>
+      <p class="src">Final standing from Wikipedia’s list of IPL seasons and results (1st–2nd decided in the final; 3rd–4th in the playoffs). League = position after the league stage. The gold cup marks a title; orange and purple caps mark seasons a player from this team won them. Captains are listed in the order they led. Top run-scorer and wicket-taker for this franchise each season, counted from every match (Cricsheet); wicket ties are split by economy. Coaches have their own section below.</p>
+    </section>
+  )}
+
+  {isMain && coachYears.length > 0 && (
+    <section class="section" id="coaches">
+      <div class="section-head"><h2 class="h2">Coaching staff</h2><span class="small muted">head, batting, bowling and fielding coaches by season{coachYears.at(-1) ? `, ${coachYears.at(-1)}–${coachYears[0]}` : ''}</span></div>
+      <div class="tbl-wrap"><table class="t compact staff"><thead><tr><th>Season</th><th>Head coach</th><th>Batting</th><th>Bowling</th><th class="hide-m">Fielding</th></tr></thead><tbody>
+        {coachYears.map((y) => { const r = staffRow(y); const cell = (c: { name: string | null; carried?: boolean }) => c.name ? <span class:list={[{ carried: c.carried }]}>{c.name}{c.carried && <sup title="Carried over from 2026; no change announced yet">‡</sup>}</span> : <span class="muted">—</span>; return (
+          <tr><td>{TABS.includes(y) ? <a class="strong" href={`/teams/${f.slug}/${y}/`}>{y}</a> : <b>{y}</b>}</td><td class="strong">{r.head ?? <span class="muted">—</span>}</td><td>{cell(r.bat)}</td><td>{cell(r.bowl)}</td><td class="hide-m">{cell(r.field)}</td></tr>); })}
+      </tbody></table></div>
+      <p class="src">Head coaches from Wikipedia team-season pages and 2027 announcements. Batting, bowling and fielding coaches from season staff lists: ESPNcricinfo and Sportskeeda (2008–09), Wisden (2011), Holdingwilley (2015), Sportskeeda and SoapCentral (2016–17, 2019, 2025), The Cricket Lounge (2020), SportsGanga (2021), Wisden (2022, 2024), CricTracker (2023), Lokmat Times and InsideSport (2026), and 2027 appointment reports (Business Standard, Deccan Chronicle, CricTracker). Where two coaches share a role, both are listed. A dash means no source names one for that season. ‡ carried over from 2026 — the club has not announced a change.</p>
+    </section>
+  )}
+
+  {isMain && (
+    <div class="section">
+      <section>
+        <div class="section-head"><h2 class="h2">Biggest auction buys</h2><span class="small muted">all time</span></div>
+        <table class="t compact"><tbody>
+          {buys.map((e) => (
+            <tr><td style="width:56px"><a class="strong" href={`/auctions/${e.season}/`}>{e.season}</a></td><td><Who name={e.player} team={f.id} meta={e.base ? `base ${fmtPay({ amount: e.base, currency: 'INR' })}` : ''} /></td><td class="n strong">{fmtPay(e)}</td></tr>))}
+        </tbody></table>
+        <p class="src">Winning bids. 2008–2013 auctions were held in US dollars; shown in rupees at that year’s rate.</p>
+      </section>
+
+    </div>
+  )}
+
+  {isMain && (
+    <section class="section" id="kits">
+      <div class="section-head"><h2 class="h2">Kits over the years</h2><span class="small muted">every season’s match kit · colours, design notes, maker and shirt sponsor</span></div>
+      <div class="kit-legend">{kitEraStrip.map((e) => <span style={`--c:${colourOf(e.body)[0]};--t:${colourOf(e.trim)[0]}`} title={`${e.year}: ${colourOf(e.body)[1]} and ${colourOf(e.trim)[1]}`}><i></i><b>{String(e.year).slice(2)}</b></span>)}</div>
+      <div class="kit-seasons">
+        {kitCards.map((k) => { const kp = kitPeriod(k.year); return (
+          <article class="ks" style={`--kc:${colourOf(k.body)[0]}`}>
+            <div class="ks-top"><span class="yr">{k.year}</span>{f.titles.includes(k.year) && <span class="tag ink">Champions</span>}</div>
+            <div class="ks-plate" style={`--b:${colourOf(k.body)[0]};--t:${colourOf(k.trim)[0]};--a:${colourOf(k.accent)[0]}`}>
+              <Team id={f.id} season={k.year} size="lg" label="none" link={false} />
+              {(k.special ?? []).length > 0 && <span class="ks-alts">{k.special!.map((sp) => <i title={`${sp.name}: ${sp.note}`} style={`--b:${colourOf(sp.body)[0]};--t:${colourOf(sp.trim)[0]}`}></i>)}</span>}
+            </div>
+            <div class="ks-sw">{[...new Set([k.body, k.trim, k.accent])].map((c) => <span><i style={`background:${colourOf(c)[0]}`}></i>{colourOf(c)[1]}</span>)}</div>
+            <p class="ks-note">{k.note}</p>
+            {(k.special ?? []).map((sp) => <p class="ks-sp"><i style={`background:${colourOf(sp.body)[0]}`}></i><b>{sp.name}.</b> {sp.note}</p>)}
+            <dl class="ks-meta"><div><dt>Kit</dt><dd>{kp?.supplier || '—'}</dd></div><div><dt>Shirt</dt><dd>{kp?.sponsor || '—'}</dd></div></dl>
+          </article>); })}
+      </div>
+      <p class="src">Colours and design notes from CricTracker’s season-by-season jersey histories, Sportskeeda, DNA India, Khel Now, The National and Outlook India; kit maker and front-of-shirt sponsor from Wikipedia’s kit tables{f.id === 'dc' ? ' and CricTracker' : ''}. Colour plates show each season’s main colours (body, trim, accent); small chips are one-off special kits. No official kit designs are reproduced. A dash means the source does not state it.</p>
+    </section>
+  )}
+
+  {isMain && caps.length > 0 && (
+    <section class="section">
+      <div class="section-head"><h2 class="h2">Captains</h2><span class="small muted">IPL record leading {f.short}</span></div>
+      <div class="tbl-wrap">
+        <table class="t compact" data-table>
+          <thead><tr><th data-sort="text">Captain</th><th class="hide-m">Span</th><th data-sort="num" class="n">M</th><th data-sort="num" class="n">W</th><th data-sort="num" class="n">L</th><th class="n hide-m">T</th><th class="n hide-m">NR</th><th data-sort="num" class="n">Win %</th></tr></thead>
+          <tbody>
+            {[...caps].sort((a, b) => b.m - a.m).map((c) => { const pct = (c.w / Math.max(1, c.m - (c.nr ?? 0))) * 100; return (
+              <tr><td data-v={c.player}><Who name={c.player} team={f.id} meta={c.span} /></td><td class="small hide-m">{c.span}</td>
+                <td class="n" data-v={c.m}>{c.m}</td><td class="n" data-v={c.w}>{c.w}</td><td class="n" data-v={c.l}>{c.l}</td>
+                <td class="n hide-m">{c.t ?? '—'}</td><td class="n hide-m">{c.nr ?? '—'}</td><td class="n strong" data-v={pct}>{pct.toFixed(1)}</td></tr>); })}
+          </tbody>
+        </table>
+      </div>
+      <p class="src">Wikipedia franchise captaincy tables (Nov 2026). Win % = won ÷ (matches − no results); ties count as not won.</p>
+    </section>
+  )}
+  {isMain && hof.length > 0 && (
+    <section class="section hof" id="hall-of-fame" style={`--tc:${f.color}`}>
+      <div class="hof-head">
+        <div class="kicker">Innings selection</div>
+        <h2 class="h-display">{f.short} Hall of Fame</h2>
+        <p class="lede">{hallOfFame[f.id] ? `The players who defined ${f.name}: titles, records, longevity and the big nights. Chosen by Innings; every number is from match data.` : `The leading contributors in ${f.name}${f.name.endsWith('s') ? '’' : '’s'} ${f.firstSeason}–${f.lastSeason} history, by runs, wickets and catches.`}</p>
+      </div>
+      <div class="hof-grid">
+        {hof.map((x, i) => { const t = titlesWith(x); const caps2 = capsWith(x.name); const cr = capRec(x.name); const pp = P(x.name); return (
+          <article class="hof-card" data-reveal style={`--d:${i * 80}ms`}>
+            <div class="hof-shirt"><Jersey name={x.name} team={f.id} size={92} lock /></div>
+            <div class="hof-body">
+              <div class="hof-yrs">{spanOf(x)} · {x.seasons.length} season{x.seasons.length > 1 ? 's' : ''}</div>
+              <h3>{pp ? <a href={`/players/${pp.slug}/`}>{x.name}</a> : x.name}</h3>
+              <div class="hof-tags">
+                {t.length > 0 && <span class="tag ink">{t.length}× champion</span>}
+                {caps2.map((c) => <span class="tag">{c}</span>)}
+                {cr && cr.m >= 20 && <span class="tag">Captain · {cr.m} games</span>}
+              </div>
+              <dl>
+                <div><dt>Matches</dt><dd>{x.a.m}</dd></div>
+                {x.a.r >= 200 && <div><dt>Runs</dt><dd>{x.a.r.toLocaleString('en-IN')}</dd></div>}
+                {x.a.r >= 200 && <div><dt>Strike rate</dt><dd>{x.a.sr?.toFixed(1)}</dd></div>}
+                {x.a.w >= 10 && <div><dt>Wickets</dt><dd>{x.a.w}</dd></div>}
+                {x.a.w >= 10 && <div><dt>Economy</dt><dd>{x.a.econ?.toFixed(2)}</dd></div>}
+                <div><dt>POTM</dt><dd>{x.a.potm}</dd></div>
+              </dl>
+              {t.length > 0 && <div class="xs muted">Titles: {t.join(', ')}</div>}
+            </div>
+          </article>); })}
+      </div>
+    </section>
+  )}
+</Base>

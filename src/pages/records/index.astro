@@ -1,0 +1,308 @@
+---
+import Base from '../../layouts/Base.astro';
+import Who from '../../components/Who.astro';
+import Team from '../../components/Team.astro';
+import Board from '../../components/Board.astro';
+import Jersey from '../../components/Jersey.astro';
+import Pict from '../../components/Pict.astro';
+import Award from '../../components/Award.astro';
+import { SEASON_SUM } from '../../lib/records';
+import { seasons } from '../../data/seasons';
+import { history } from '../../data/teamHistory';
+import { allTimeTopBids, fmtCr } from '../../data/auctions';
+import { byId, nameIn } from '../../data/franchises';
+import { careers, playerSeasons } from '../../lib/stats';
+import { REC, fmtDate } from '../../lib/records';
+import { P } from '../../lib/registry';
+// Jersey colours: current or last club for players; retired players their most-played club (handled by Jersey).
+const jt = (name: string, fb?: string | null) => (P(name) ? undefined : fb ?? undefined);
+
+const C = careers();
+const top = <T,>(arr: T[], f: (x: T) => number, n = 10, asc = false) => [...arr].sort((a, b) => (asc ? f(a) - f(b) : f(b) - f(a))).slice(0, n);
+const f2 = (x: number | null) => (x == null ? '–' : x.toFixed(2));
+const runs = top(C, (c) => c.a.r, 50);
+const wkts = top(C.filter((c) => c.a.w > 0), (c) => c.a.w * 10000 - (c.a.econ ?? 0), 50);
+const span = (c: (typeof C)[number]) => (c.first === c.last ? `${c.first}` : `${c.first}–${String(c.last).slice(2)}`);
+const card = (list: typeof C, v: (c: (typeof C)[number]) => number, show?: (c: (typeof C)[number]) => string, sub?: (c: (typeof C)[number]) => string) =>
+  list.map((c) => ({ name: c.name, teams: c.teams, v: v(c), show: show?.(c), sub: sub ? sub(c) : span(c) }));
+
+const PS = playerSeasons();
+const sRuns = top(PS, (s) => s.a.r).map((s) => ({ name: s.name, team: s.team, v: s.a.r, sub: `${s.season} · SR ${f2(s.a.sr)}` }));
+const sWk = top(PS, (s) => s.a.w * 1000 - (s.a.econ ?? 0)).map((s) => ({ name: s.name, team: s.team, v: s.a.w, sub: `${s.season} · econ ${f2(s.a.econ)}` }));
+const sSix = top(PS, (s) => s.a.x6).map((s) => ({ name: s.name, team: s.team, v: s.a.x6, sub: `${s.season} · ${s.a.r} runs` }));
+const sPotm = top(PS, (s) => s.a.potm * 100 + s.a.r / 100).map((s) => ({ name: s.name, team: s.team, v: s.a.potm, sub: `${s.season}` }));
+
+// Headline records
+const H = [
+  { l: 'Most runs', v: runs[0].a.r.toLocaleString('en-IN'), who: runs[0].name, t: runs[0].teams[0], s: `${runs[0].a.m} matches` },
+  { l: 'Most wickets', v: String(wkts[0].a.w), who: wkts[0].name, t: wkts[0].teams[0], s: `${wkts[0].a.m} matches` },
+  { l: 'Highest score', v: `${REC.topScores[0].r}${REC.topScores[0].no ? '*' : ''}`, who: REC.topScores[0].pn, t: REC.topScores[0].t, s: `${REC.topScores[0].b} balls · ${REC.topScores[0].y}` },
+  { l: 'Best figures', v: `${REC.bestFigures[0].w}/${REC.bestFigures[0].r}`, who: REC.bestFigures[0].pn, t: REC.bestFigures[0].t, s: `${REC.bestFigures[0].ov} overs · ${REC.bestFigures[0].y}` },
+  { l: 'Fastest hundred', v: `${REC.fast100[0].bf}`, unit: 'balls', who: REC.fast100[0].pn, t: REC.fast100[0].t, s: `${REC.fast100[0].y}` },
+  { l: 'Highest total', v: `${REC.highTotals[0].r}/${REC.highTotals[0].w}`, who: null, t: REC.highTotals[0].t, s: `v ${byId[REC.highTotals[0].o]?.short} · ${REC.highTotals[0].y}` },
+];
+const tn = (t: string, y: number) => (byId[t] ? nameIn(byId[t], y).short : t);
+const ST = Object.values(SEASON_SUM).map((x) => x.stats).filter(Boolean);
+const tot = (k: 'm' | 'runs' | 'x6' | 'x4' | 'h' | 'w') => ST.reduce((t, x) => t + (x[k] ?? 0), 0);
+const fmtN = (n: number) => n.toLocaleString('en-IN');
+const hs = REC.topScores[0];
+const top10r = runs.slice(0, 10), top10w = wkts.slice(0, 10);
+const tsCards = REC.topScores.slice(0, 3), bfCards = REC.bestFigures.slice(0, 3);
+const big = [
+  { k: 'bat' as const, l: 'Most runs', v: runs[0].a.r.toLocaleString('en-IN'), who: runs[0].name, team: jt(runs[0].name, runs[0].teams[0]), s: `${runs[0].a.m} matches · ${span(runs[0])}`, href: '#career' },
+  { k: 'ball' as const, l: 'Most wickets', v: String(wkts[0].a.w), who: wkts[0].name, team: jt(wkts[0].name, wkts[0].teams[0]), s: `${wkts[0].a.m} matches · econ ${f2(wkts[0].a.econ)}`, href: '#career' },
+  { k: 'hundred' as const, l: 'Highest score', v: `${hs.r}${hs.no ? '*' : ''}`, who: hs.pn, team: hs.t, s: `${hs.b} balls · v ${tn(hs.o, hs.y)} · ${hs.y}`, href: '#batting' },
+  { k: 'stumps' as const, l: 'Best figures', v: `${REC.bestFigures[0].w}/${REC.bestFigures[0].r}`, who: REC.bestFigures[0].pn, team: REC.bestFigures[0].t, s: `${REC.bestFigures[0].ov} ov · v ${tn(REC.bestFigures[0].o, REC.bestFigures[0].y)} · ${REC.bestFigures[0].y}`, href: '#bowling' },
+  { k: 'bolt' as const, l: 'Fastest hundred', v: `${REC.fast100[0].bf} balls`, who: REC.fast100[0].pn, team: REC.fast100[0].t, s: `v ${tn(REC.fast100[0].o, REC.fast100[0].y)} · ${REC.fast100[0].y}`, href: '#batting' },
+  { k: 'six' as const, l: 'Most sixes', v: String(top(C, (c) => c.a.x6, 1)[0].a.x6), who: top(C, (c) => c.a.x6, 1)[0].name, team: jt(top(C, (c) => c.a.x6, 1)[0].name, top(C, (c) => c.a.x6, 1)[0].teams[0]), s: `${span(top(C, (c) => c.a.x6, 1)[0])}`, href: '#leaders' },
+];
+const ht0 = REC.highTotals[0], lt0 = REC.lowTotals[0];
+const maxR = top10r[0].a.r, maxW = top10w[0].a.w;
+// IPL Hall of Fame — strict, data-driven: 100+ IPL matches and at least one of five bars.
+const titlesAsPlayer: Record<string, number[]> = {};
+for (const s of seasons) for (const r of PS.filter((p) => p.season === s.year && p.team === s.champion)) (titlesAsPlayer[r.name] ??= []).push(s.year);
+const titlesAsCaptain: Record<string, number[]> = {};
+for (const s of seasons) for (const c of (history[s.champion] ?? []).find((r) => r.year === s.year)?.captains ?? []) (titlesAsCaptain[c] ??= []).push(s.year);
+const BARS = [
+  { id: 'runs', pict: 'bat' as const, l: '6,000 runs', test: (c: (typeof C)[number]) => c.a.r >= 6000 },
+  { id: 'wkts', pict: 'ball' as const, l: '200 wickets', test: (c: (typeof C)[number]) => c.a.w >= 200 },
+  { id: 'potm', pict: 'hundred' as const, l: '20 Player of the Match awards', test: (c: (typeof C)[number]) => c.a.potm >= 20 },
+  { id: 'capt', pict: 'pin' as const, l: '3 titles as captain', test: (c: (typeof C)[number]) => (titlesAsCaptain[c.name]?.length ?? 0) >= 3 },
+  { id: 'win', pict: 'gavel' as const, l: '4 titles as a player, with 5,000 runs or 170 wickets', test: (c: (typeof C)[number]) => (titlesAsPlayer[c.name]?.length ?? 0) >= 4 && (c.a.r >= 5000 || c.a.w >= 170) },
+];
+const HOF = C.filter((c) => c.a.m >= 100).map((c) => ({ c, bars: BARS.filter((b) => b.test(c)) })).filter((x) => x.bars.length)
+  .sort((a, b) => b.bars.length - a.bars.length || (b.c.a.r + b.c.a.w * 25) - (a.c.a.r + a.c.a.w * 25));
+const hofActive = HOF.filter((x) => P(x.c.name)?.statusKind === 'squad' || P(x.c.name)?.statusKind === 'released').length;
+---
+<Base title="IPL records" section="Records" crumbs={[['Records']]} description="Every major IPL record from 2008 to 2026, from ball-by-ball data: runs, wickets, highest scores, best figures, fastest fifties and hundreds, team totals and partnerships.">
+  <section class="ss-hero rec-hero2" style={`--tc:${byId[hs.t]?.color ?? '#A8261C'};--tr:#A8261C`}>
+    <div class="ss-year" aria-hidden="true">{hs.r}*</div>
+    <div class="ss-hero-l">
+      <div class="kicker">IPL only · 2008–2026 · {fmtN(REC.matches)} matches, ball by ball</div>
+      <h1 class="ss-title">Records</h1>
+      <p class="au-lede">Every number here is counted from the ball-by-ball record of every IPL match — <b>{fmtN(tot('runs'))}</b> runs, <b>{fmtN(tot('x6'))}</b> sixes and <b>{fmtN(tot('w'))}</b> wickets across nineteen seasons. Playoffs included, super overs left out.</p>
+    </div>
+    <a class="ss-final au-top rec-feat" href="#batting">
+      <div class="lbl">The record everyone remembers</div>
+      <div class="au-top-who"><Jersey name={hs.pn} team={hs.t} size={92} /><div><div class="nm">{hs.pn}</div><div class="tm"><Team id={hs.t} season={hs.y} label="full" link={false} /></div></div></div>
+      <div class="au-top-pr">{hs.r}*<small>off {hs.b} balls</small></div>
+      <div class="ft">{hs.x4} fours · {hs.x6} sixes · strike rate {((hs.r / hs.b) * 100).toFixed(0)}</div>
+      <div class="ft">v {byId[hs.o] ? nameIn(byId[hs.o], hs.y).name : hs.o} · {fmtDate(hs.d)} · {hs.v}</div>
+    </a>
+  </section>
+
+  <section class="section rec-big" aria-label="Headline records">
+    {big.map((h) => (
+      <a class="rb" href={h.href}>
+        <span class="ic"><Pict k={h.k} size={22} /></span>
+        <div class="k">{h.l}</div>
+        <div class="v">{h.v}</div>
+        <div class="w"><Jersey name={h.who} team={h.team} size={30} /><span><b>{h.who}</b><i>{h.s}</i></span></div>
+      </a>))}
+  </section>
+
+  <section class="section">
+    <div class="ss-stats">
+      <div><Pict k="ball" /><b>{fmtN(REC.matches)}</b><span>matches</span></div>
+      <div><Pict k="bat" /><b>{fmtN(tot('runs'))}</b><span>runs</span></div>
+      <div><Pict k="six" /><b>{fmtN(tot('x6'))}</b><span>sixes</span></div>
+      <div><Pict k="four" /><b>{fmtN(tot('x4'))}</b><span>fours</span></div>
+      <div><Pict k="hundred" /><b>{fmtN(tot('h'))}</b><span>hundreds</span></div>
+      <div><Pict k="stumps" /><b>{REC.hatTricks.length}</b><span>hat-tricks</span></div>
+    </div>
+  </section>
+
+  <nav class="rec-jump" aria-label="Sections">
+    <a href="#career"><Pict k="bat" size={18} />Career</a><a href="#leaders"><Pict k="total" size={18} />Leaderboards</a><a href="#seasons"><Pict k="fifty" size={18} />Seasons</a><a href="#batting"><Pict k="hundred" size={18} />Batting</a><a href="#bowling"><Pict k="ball" size={18} />Bowling</a><a href="#teams"><Pict k="pin" size={18} />Teams</a><a href="#partnerships"><Pict k="six" size={18} />Partnerships</a><a href="#auction"><Pict k="gavel" size={18} />Auction</a><a href="#hall-of-fame"><Pict k="hundred" size={18} />Hall of Fame</a>
+  </nav>
+
+  <section class="section" id="greats">
+    <div class="section-head"><h2 class="h2">The all-time greats</h2><span class="small muted">top 10 run-scorers and wicket-takers · full tables below</span></div>
+    <div class="grid g-2 rec-ladders">
+      <div class="lad">
+        <div class="lad-h"><Pict k="bat" size={22} /><span>Runs</span></div>
+        {top10r.map((c, i) => <a class="lr" href={P(c.name) ? `/players/${P(c.name)!.slug}/` : undefined}><span class="rk">{i + 1}</span><Jersey name={c.name} team={jt(c.name, c.teams[0])} size={30} /><span class="nm">{c.name}<i>{span(c)}</i></span><span class="tr"><i style={`width:${(c.a.r / maxR) * 100}%`}></i></span><b>{c.a.r.toLocaleString('en-IN')}</b></a>)}
+      </div>
+      <div class="lad w">
+        <div class="lad-h"><Pict k="ball" size={22} /><span>Wickets</span></div>
+        {top10w.map((c, i) => <a class="lr" href={P(c.name) ? `/players/${P(c.name)!.slug}/` : undefined}><span class="rk">{i + 1}</span><Jersey name={c.name} team={jt(c.name, c.teams[0])} size={30} /><span class="nm">{c.name}<i>{span(c)}</i></span><span class="tr"><i style={`width:${(c.a.w / maxW) * 100}%`}></i></span><b>{c.a.w}</b></a>)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="career">
+    <div class="section-head"><h2 class="h2">Most runs</h2><span class="small muted">Career, top 50</span></div>
+    <div class="tbl-wrap"><table class="t compact rec clip" data-table id="rt"><thead><tr>
+      <th class="rank">#</th><th>Player</th><th class="hide-m">Teams</th><th data-sort="num" class="n hide-m">Span</th><th data-sort="num" class="n">M</th><th data-sort="num" class="n hide-m">Inns</th>
+      <th data-sort="num" class="n" aria-sort="descending">Runs</th><th data-sort="num" class="n hide-m">HS</th><th data-sort="num" class="n">Avg</th><th data-sort="num" class="n">SR</th><th data-sort="num" class="n hide-m">100</th><th data-sort="num" class="n hide-m">50</th><th data-sort="num" class="n hide-m">4s</th><th data-sort="num" class="n hide-m">6s</th>
+    </tr></thead><tbody>
+      {runs.map((c, i) => <tr>
+        <td class="rank">{i + 1}</td><td><Who name={c.name} team={jt(c.name, c.teams[0])} meta="" /></td>
+        <td class="hide-m"><span class="crests">{c.teams.map((t) => <Team id={t} label="none" />)}</span></td>
+        <td class="n hide-m small muted" data-v={c.first}>{span(c)}</td><td class="n">{c.a.m}</td><td class="n hide-m">{c.a.i}</td>
+        <td class="n strong" data-v={c.a.r}>{c.a.r.toLocaleString('en-IN')}</td><td class="n hide-m" data-v={c.a.hs}>{c.a.hs}{c.a.hsno ? '*' : ''}</td>
+        <td class="n" data-v={c.a.avg ?? 0}>{f2(c.a.avg)}</td><td class="n" data-v={c.a.sr ?? 0}>{f2(c.a.sr)}</td>
+        <td class="n hide-m">{c.a.h}</td><td class="n hide-m">{c.a.f}</td><td class="n hide-m">{c.a.x4}</td><td class="n hide-m">{c.a.x6}</td></tr>)}
+    </tbody></table></div>
+    <button class="btn ghost more-btn" type="button" data-unclip="rt">Show all 50</button>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2 class="h2">Most wickets</h2><span class="small muted">Career, top 50</span></div>
+    <div class="tbl-wrap"><table class="t compact rec clip" data-table id="wt"><thead><tr>
+      <th class="rank">#</th><th>Player</th><th class="hide-m">Teams</th><th data-sort="num" class="n hide-m">Span</th><th data-sort="num" class="n">M</th><th data-sort="num" class="n hide-m">Overs</th>
+      <th data-sort="num" class="n" aria-sort="descending">Wkts</th><th class="n hide-m">Best</th><th data-sort="num" class="n">Avg</th><th data-sort="num" class="n">Econ</th><th data-sort="num" class="n hide-m">SR</th><th data-sort="num" class="n hide-m">4w</th><th data-sort="num" class="n hide-m">5w</th>
+    </tr></thead><tbody>
+      {wkts.map((c, i) => <tr>
+        <td class="rank">{i + 1}</td><td><Who name={c.name} team={jt(c.name, c.teams[0])} meta="" /></td>
+        <td class="hide-m"><span class="crests">{c.teams.map((t) => <Team id={t} label="none" />)}</span></td>
+        <td class="n hide-m small muted" data-v={c.first}>{span(c)}</td><td class="n">{c.a.m}</td><td class="n hide-m" data-v={c.a.bb}>{Math.floor(c.a.bb / 6)}{c.a.bb % 6 ? `.${c.a.bb % 6}` : ''}</td>
+        <td class="n strong" data-v={c.a.w}>{c.a.w}</td><td class="n hide-m">{c.a.best ? `${c.a.best[0]}/${c.a.best[1]}` : '–'}</td>
+        <td class="n" data-v={c.a.bavg ?? 0}>{f2(c.a.bavg)}</td><td class="n" data-v={c.a.econ ?? 0}>{f2(c.a.econ)}</td><td class="n hide-m" data-v={c.a.bsr ?? 0}>{c.a.bsr?.toFixed(1) ?? '–'}</td>
+        <td class="n hide-m">{c.a.w4}</td><td class="n hide-m">{c.a.w5}</td></tr>)}
+    </tbody></table></div>
+    <button class="btn ghost more-btn" type="button" data-unclip="wt">Show all 50</button>
+  </section>
+
+  <section class="section" id="leaders">
+    <div class="section-head"><h2 class="h2">Career leaderboards</h2><span class="small muted">Top 10 each</span></div>
+    <div class="boards">
+      <Board auto title="Most sixes" rows={card(top(C, (c) => c.a.x6), (c) => c.a.x6)} />
+      <Board auto title="Most fours" rows={card(top(C, (c) => c.a.x4), (c) => c.a.x4)} />
+      <Board auto title="Most hundreds" rows={card(top(C, (c) => c.a.h * 1000 + c.a.r / 100), (c) => c.a.h)} />
+      <Board auto title="Most fifties" note="50–99" rows={card(top(C, (c) => c.a.f * 1000 + c.a.r / 100), (c) => c.a.f)} />
+      <Board auto title="Player of the Match awards" rows={card(top(C, (c) => c.a.potm * 1000 + c.a.m / 1000), (c) => c.a.potm)} />
+      <Board auto title="Most matches" rows={card(top(C, (c) => c.a.m), (c) => c.a.m)} />
+      <Board auto title="Best strike rate" note="min 1,000 balls" rows={card(top(C.filter((c) => c.a.b >= 1000), (c) => c.a.sr ?? 0), (c) => c.a.sr ?? 0, (c) => f2(c.a.sr))} />
+      <Board auto title="Best batting average" note="min 2,000 runs" rows={card(top(C.filter((c) => c.a.r >= 2000), (c) => c.a.avg ?? 0), (c) => c.a.avg ?? 0, (c) => f2(c.a.avg))} />
+      <Board auto title="Best economy" note="min 1,500 balls" invert rows={card(top(C.filter((c) => c.a.bb >= 1500), (c) => c.a.econ ?? 99, 10, true), (c) => c.a.econ ?? 0, (c) => f2(c.a.econ))} />
+      <Board auto title="Best bowling strike rate" note="balls per wicket, min 75 wkts" invert rows={card(top(C.filter((c) => c.a.w >= 75), (c) => c.a.bsr ?? 99, 10, true), (c) => c.a.bsr ?? 0, (c) => (c.a.bsr ?? 0).toFixed(1))} />
+      <Board auto title="Most catches" note="all fielders, keepers included" rows={card(top(C, (c) => c.a.ct), (c) => c.a.ct)} />
+      <Board auto title="Most stumpings" rows={card(top(C, (c) => c.a.st), (c) => c.a.st)} />
+    </div>
+  </section>
+
+  <section class="section" id="seasons">
+    <div class="section-head"><h2 class="h2">Best single seasons</h2><span class="small muted">Every player-season 2008–2026</span></div>
+    <div class="boards">
+      <Board title="Most runs in a season" rows={sRuns} />
+      <Board title="Most wickets in a season" rows={sWk} />
+      <Board title="Most sixes in a season" rows={sSix} />
+      <Board title="Most Player of the Match awards in a season" rows={sPotm} />
+    </div>
+  </section>
+
+  <section class="section" id="batting">
+    <div class="section-head"><h2 class="h2">Highest individual scores</h2><span class="small muted">Top 20 innings</span></div>
+    <div class="rec-pod">
+      {tsCards.map((x, i) => <article class:list={['rp', `p${i + 1}`]} style={`--tc:${byId[x.t]?.color}`}>
+        <span class="rk">{i + 1}</span><Jersey name={x.pn} team={x.t} size={64} />
+        <div class="v">{x.r}{x.no ? '*' : ''}<small>({x.b})</small></div><div class="nm">{x.pn}</div>
+        <div class="s">{x.x4} fours · {x.x6} sixes · v {tn(x.o, x.y)} · {x.y}</div></article>)}
+    </div>
+    <div class="tbl-wrap"><table class="t compact rec"><thead><tr><th class="rank">#</th><th>Player</th><th class="n">Runs</th><th class="n">Balls</th><th class="n hide-m">4s</th><th class="n hide-m">6s</th><th class="n hide-m">SR</th><th>For</th><th class="hide-m">Against</th><th class="hide-m">Date · venue</th></tr></thead><tbody>
+      {REC.topScores.slice(0, 20).map((x, i) => <tr>
+        <td class="rank">{i + 1}</td><td><Who name={x.pn} team={x.t} meta="" /></td><td class="n strong big-n">{x.r}{x.no ? '*' : ''}</td><td class="n">{x.b}</td><td class="n hide-m">{x.x4}</td><td class="n hide-m">{x.x6}</td><td class="n hide-m">{((x.r / x.b) * 100).toFixed(1)}</td>
+        <td><Team id={x.t} season={x.y} /></td><td class="hide-m"><Team id={x.o} season={x.y} /></td><td class="hide-m small muted">{fmtDate(x.d)}<div class="xs">{x.v}</div></td></tr>)}
+    </tbody></table></div>
+    <div class="boards three" style="margin-top:28px">
+      <Board title="Fastest fifties" note="balls to reach 50" invert rows={REC.fast50.slice(0, 10).map((x) => ({ name: x.pn, team: x.t, v: x.bf, sub: `${x.y} · v ${tn(x.o, x.y)} · ended ${x.r}` }))} unit=" b" />
+      <Board title="Fastest hundreds" note="balls to reach 100" invert rows={REC.fast100.slice(0, 10).map((x) => ({ name: x.pn, team: x.t, v: x.bf, sub: `${x.y} · v ${tn(x.o, x.y)} · ended ${x.r}` }))} unit=" b" />
+      <Board title="Most sixes in an innings" rows={REC.sixesInns.slice(0, 10).map((x) => ({ name: x.pn, team: x.t, v: x.x6, sub: `${x.r} (${x.b}) · ${x.y} · v ${tn(x.o, x.y)}` }))} />
+    </div>
+  </section>
+
+  <section class="section" id="bowling">
+    <div class="section-head"><h2 class="h2">Best bowling figures</h2><span class="small muted">Top 20 innings</span></div>
+    <div class="rec-pod">
+      {bfCards.map((x, i) => <article class:list={['rp', `p${i + 1}`]} style={`--tc:${byId[x.t]?.color}`}>
+        <span class="rk">{i + 1}</span><Jersey name={x.pn} team={x.t} size={64} />
+        <div class="v">{x.w}/{x.r}<small>({x.ov} ov)</small></div><div class="nm">{x.pn}</div>
+        <div class="s">for {tn(x.t, x.y)} v {tn(x.o, x.y)} · {x.y}</div></article>)}
+    </div>
+    <div class="tbl-wrap"><table class="t compact rec"><thead><tr><th class="rank">#</th><th>Bowler</th><th class="n">Figures</th><th class="n">Overs</th><th class="n hide-m">Econ</th><th>For</th><th class="hide-m">Against</th><th class="hide-m">Date · venue</th></tr></thead><tbody>
+      {REC.bestFigures.slice(0, 20).map((x, i) => { const [o, b] = String(x.ov).split('.').map(Number); const balls = o * 6 + (b || 0); return <tr>
+        <td class="rank">{i + 1}</td><td><Who name={x.pn} team={x.t} meta="" /></td><td class="n strong big-n">{x.w}/{x.r}</td><td class="n">{x.ov}</td><td class="n hide-m">{((x.r / balls) * 6).toFixed(2)}</td>
+        <td><Team id={x.t} season={x.y} /></td><td class="hide-m"><Team id={x.o} season={x.y} /></td><td class="hide-m small muted">{fmtDate(x.d)}<div class="xs">{x.v}</div></td></tr>; })}
+    </tbody></table></div>
+    <div class="boards three" style="margin-top:28px">
+      <Board title="Most economical spells" note="4 overs" invert rows={REC.economical.slice(0, 10).map((x) => ({ name: x.pn, team: x.t, v: x.r, show: `${x.w}/${x.r}`, sub: `${x.ov} ov · ${x.y} · v ${tn(x.o, x.y)}` }))} />
+      <Board title="Most expensive spells" rows={REC.expensive.slice(0, 10).map((x) => ({ name: x.pn, team: x.t, v: x.r, show: `${x.w}/${x.r}`, sub: `${x.ov} ov · ${x.y} · v ${tn(x.o, x.y)}` }))} />
+      <article class="board">
+        <header><h3>Hat-tricks</h3><span class="xs muted">{REC.hatTricks.length} in IPL history</span></header>
+        <ol class="hat">{[...REC.hatTricks].reverse().map((h) => <li><span class="rk">{h.y}</span><div class="who-c"><Who name={h.pn} team={h.t} meta={`v ${tn(h.o, h.y)} · ${fmtDate(h.d)}`} /></div></li>)}</ol>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="teams">
+    <div class="section-head"><h2 class="h2">Team records</h2></div>
+    <div class="rec-team-hero">
+      <div class="tt" style={`--tc:${byId[ht0.t]?.color}`}><Team id={ht0.t} season={ht0.y} size="lg" label="none" link={false} /><div><span class="k">Highest total</span><b>{ht0.r}/{ht0.w}</b><i>{byId[ht0.t] ? nameIn(byId[ht0.t], ht0.y).name : ''} v {tn(ht0.o, ht0.y)} · {fmtDate(ht0.d)}</i></div></div>
+      <div class="tt low" style={`--tc:${byId[lt0.t]?.color}`}><Team id={lt0.t} season={lt0.y} size="lg" label="none" link={false} /><div><span class="k">Lowest all-out total</span><b>{lt0.r}</b><i>{byId[lt0.t] ? nameIn(byId[lt0.t], lt0.y).name : ''} v {tn(lt0.o, lt0.y)} · {fmtDate(lt0.d)}</i></div></div>
+      <div class="tt" style={`--tc:${byId[REC.chases[0].t]?.color}`}><Team id={REC.chases[0].t} season={REC.chases[0].y} size="lg" label="none" link={false} /><div><span class="k">Highest chase</span><b>{REC.chases[0].r}/{REC.chases[0].w}</b><i>{byId[REC.chases[0].t] ? nameIn(byId[REC.chases[0].t], REC.chases[0].y).name : ''} v {tn(REC.chases[0].o, REC.chases[0].y)} · {REC.chases[0].y}</i></div></div>
+    </div>
+    <div class="grid g-2">
+      <div>
+        <h3 class="sub-head h3">Highest totals</h3>
+        <table class="t compact rec"><tbody>{REC.highTotals.slice(0, 12).map((x, i) => <tr><td class="rank">{i + 1}</td><td><Team id={x.t} season={x.y} label="full" /></td><td class="n strong big-n">{x.r}/{x.w}</td><td class="small muted hide-m">{x.ov} ov</td><td class="small">v {tn(x.o, x.y)}<div class="xs muted">{fmtDate(x.d)}</div></td></tr>)}</tbody></table>
+      </div>
+      <div>
+        <h3 class="sub-head h3">Lowest all-out totals</h3>
+        <table class="t compact rec"><tbody>{REC.lowTotals.slice(0, 12).map((x, i) => <tr><td class="rank">{i + 1}</td><td><Team id={x.t} season={x.y} label="full" /></td><td class="n strong big-n">{x.r}</td><td class="small muted hide-m">{x.ov} ov</td><td class="small">v {tn(x.o, x.y)}<div class="xs muted">{fmtDate(x.d)}</div></td></tr>)}</tbody></table>
+      </div>
+      <div>
+        <h3 class="sub-head h3">Highest successful chases</h3>
+        <table class="t compact rec"><tbody>{REC.chases.slice(0, 10).map((x, i) => <tr><td class="rank">{i + 1}</td><td><Team id={x.t} season={x.y} label="full" /></td><td class="n strong big-n">{x.r}/{x.w}</td><td class="small muted hide-m">{x.ov} ov</td><td class="small">v {tn(x.o, x.y)}<div class="xs muted">{fmtDate(x.d)}</div></td></tr>)}</tbody></table>
+      </div>
+      <div>
+        <h3 class="sub-head h3">Biggest wins by runs</h3>
+        <table class="t compact rec"><tbody>{REC.bigWinsRuns.map((x, i) => <tr><td class="rank">{i + 1}</td><td><Team id={x.t} season={x.y} label="full" /></td><td class="n strong big-n">{x.wm}</td><td class="small muted hide-m">runs</td><td class="small">v {tn(x.o, x.y)}<div class="xs muted">{fmtDate(x.d)}</div></td></tr>)}</tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="partnerships">
+    <div class="section-head"><h2 class="h2">Highest partnerships</h2><span class="small muted">Any wicket</span></div>
+    <div class="tbl-wrap"><table class="t compact rec"><thead><tr><th class="rank">#</th><th>Batters</th><th class="n">Runs</th><th class="n hide-m">Balls</th><th class="n">Wkt</th><th>For</th><th class="hide-m">Against</th><th class="hide-m">Date</th></tr></thead><tbody>
+      {REC.partnerships.slice(0, 15).map((x, i) => <tr>
+        <td class="rank">{i + 1}</td><td><div class="pair"><Who name={x.an} team={x.t} meta="" /><Who name={x.bn} team={x.t} meta="" /></div></td>
+        <td class="n strong big-n">{x.r}</td><td class="n hide-m">{x.bl}</td><td class="n">{x.wkt}{['', 'st', 'nd', 'rd'][x.wkt] ?? 'th'}</td>
+        <td><Team id={x.t} season={x.y} /></td><td class="hide-m"><Team id={x.o} season={x.y} /></td><td class="hide-m small muted">{fmtDate(x.d)}</td></tr>)}
+    </tbody></table></div>
+  </section>
+
+  <section class="section" id="auction">
+    <div class="section-head"><h2 class="h2">Highest auction bids</h2><a class="more" href="/auctions/">Auction centre</a></div>
+    <div class="boards"><Board auto title="Winning bids, all auctions" rows={allTimeTopBids.slice(0, 10).map((b) => ({ name: b.player, team: b.team, v: b.price, show: fmtCr(b.price), sub: `${b.year} auction` }))} /></div>
+  </section>
+
+  <section class="section hof2" id="hall-of-fame">
+    <div class="hof2-head">
+      <div><div class="kicker">IPL Hall of Fame</div><h2 class="hof2-t">{HOF.length} players. Nobody else comes close.</h2>
+        <p>Out of {fmtN(C.length)} men who have played in the IPL, only these clear the bar. To get in, a player needs 100 IPL matches and at least one of five marks that almost nobody reaches. {hofActive} of them are still playing.</p></div>
+      <Award kind="title" size={96} uid="hof" />
+    </div>
+    <div class="hof2-bars">{BARS.map((b) => <span><Pict k={b.pict} size={18} />{b.l} <b>{HOF.filter((x) => x.bars.includes(b)).length}</b></span>)}</div>
+    <div class="hof2-grid">
+      {HOF.map(({ c, bars }) => { const p = P(c.name); const active = p?.statusKind === 'squad' || p?.statusKind === 'released'; return (
+        <a class="hof2-c" href={p ? `/players/${p.slug}/` : undefined}>
+          <div class="top"><Jersey name={c.name} size={70} /><div class="stars">{bars.map(() => <i>★</i>)}</div></div>
+          <div class="nm">{c.name}</div>
+          <div class="sp">{span(c)} · {c.a.m} matches{active ? ' · still playing' : ''}</div>
+          <div class="nums">{c.a.r >= 1000 && <span><b>{c.a.r.toLocaleString('en-IN')}</b>runs</span>}{c.a.w >= 50 && <span><b>{c.a.w}</b>wickets</span>}<span><b>{titlesAsPlayer[c.name]?.length ?? 0}</b>titles</span><span><b>{c.a.potm}</b>PoM</span></div>
+          <ul>{bars.map((b) => <li><Pict k={b.pict} size={14} />{b.l}</li>)}</ul>
+          <div class="crests">{c.teams.map((t) => <Team id={t} label="none" link={false} />)}</div>
+        </a>); })}
+    </div>
+    <p class="src">Counted from every IPL match 2008–2026 (Cricsheet). Titles as a player = seasons he appeared for the champion side; titles as captain = seasons he led the champions (Wikipedia season records). Stars show how many of the five bars a player clears. Shirts follow the usual rule — current club for active players, most-played club on a hanger for retired ones.</p>
+  </section>
+
+  <section class="section ss-links">
+    <a href="/seasons/" style="--tc:#E9C46A"><span class="k">Season by season</span><b>Nineteen seasons</b><span class="sub">Champions, caps, finals and tables</span></a>
+    <a href="/players/" style="--tc:#A8261C"><span class="k">Players</span><b>What every player is worth</b><span class="sub">Market values against salaries</span></a>
+    <a href="/auctions/" style="--tc:#1A1915"><span class="k">Auction centre</span><b>Nineteen auctions</b><span class="sub">Record bids and every purchase</span></a>
+  </section>
+
+  <p class="src">Source: ball-by-ball data for every IPL match 2008–2026 from <a href="https://cricsheet.org/" rel="noopener"><u>Cricsheet</u></a> (ODbL), via <a href="https://github.com/aadi-jn/indian-premier-league" rel="noopener"><u>aadi-jn/indian-premier-league</u></a>, counted by Innings. Totals match ESPNcricinfo scorecards; super overs are excluded. Lowest totals and chases exclude rain-reduced (D/L) matches. A hat-trick here is three wickets on three consecutive legal balls by one bowler in a match.</p>
+</Base>

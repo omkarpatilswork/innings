@@ -1,0 +1,12 @@
+---
+// Country flag (self-hosted SVGs from the open-source flag-icons set; West Indies uses a neutral cricket-board swatch)
+import { countryName } from '../data/people';
+interface Props { c: string; label?: boolean }
+const { c, label = false } = Astro.props;
+const file: Record<string, string> = { IND: 'in', AUS: 'au', ENG: 'gb-eng', SA: 'za', NZ: 'nz', SL: 'lk', AFG: 'af', BAN: 'bd', ZIM: 'zw', PAK: 'pk', IRE: 'ie', NAM: 'na', NEP: 'np', NED: 'nl', WI: 'wi' };
+const f = file[c];
+const name = countryName[c] ?? ({ IRE: 'Ireland', NAM: 'Namibia', NEP: 'Nepal', NED: 'Netherlands' } as Record<string, string>)[c] ?? c;
+---
+{f ? (
+  <span class="flag" title={name}><img src={`/flags/${f}.svg`} alt={label ? '' : name} width="20" height="15" loading="lazy" />{label && <span>{name}</span>}</span>
+) : <span class="muted small">{c === '—' ? '—' : c}</span>}

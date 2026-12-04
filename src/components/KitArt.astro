@@ -1,0 +1,30 @@
+---
+// Illustrated match shirt in an era's colours. Motif varies by kit period so a gallery reads as distinct kits;
+// it is an illustration, not a reproduction of the official design.
+import type { KitEra } from '../data/kitEras';
+interface Props { era: KitEra; motif: number; sponsor?: string; size?: number; uid: string }
+const { era, motif, sponsor, size = 150, uid } = Astro.props;
+const m = motif % 6;
+const short = (sponsor ?? '').replace(/\s*(Group|Limited|Ltd)\b/g, '').toUpperCase();
+const fs = short.length > 12 ? 6.6 : short.length > 8 ? 8 : 9.5;
+---
+<svg class="kitart" width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
+  <defs>
+    <clipPath id={`b-${uid}`}><path d="M38 10 L24 15 L6 33 L18 50 L27 44 L27 110 L93 110 L93 44 L102 50 L114 33 L96 15 L82 10 C77 19 43 19 38 10 Z" /></clipPath>
+    <linearGradient id={`s-${uid}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".18" /><stop offset=".5" stop-color="#fff" stop-opacity="0" /><stop offset="1" stop-color="#000" stop-opacity=".16" /></linearGradient>
+  </defs>
+  <path d="M38 10 L24 15 L6 33 L18 50 L27 44 L27 110 L93 110 L93 44 L102 50 L114 33 L96 15 L82 10 C77 19 43 19 38 10 Z" fill={era.body} />
+  <g clip-path={`url(#b-${uid})`}>
+    {m === 0 && <path d="M0 0 H120 V30 H0 Z" fill={era.accent} opacity=".9" />}
+    {m === 1 && <path d="M20 120 L120 20 L120 44 L44 120 Z" fill={era.trim} opacity=".85" />}
+    {m === 2 && <path d="M27 44 L60 70 L93 44 L93 56 L60 82 L27 56 Z" fill={era.trim} />}
+    {m === 3 && [0, 1, 2, 3, 4, 5, 6, 7].map((i) => <rect x={24 + i * 10} y="0" width="3" height="120" fill={era.accent} opacity=".55" />)}
+    {m === 4 && <><rect x="27" y="40" width="10" height="80" fill={era.trim} /><rect x="83" y="40" width="10" height="80" fill={era.trim} /></>}
+    {m === 5 && <path d="M0 78 Q60 60 120 78 V120 H0 Z" fill={era.accent} opacity=".9" />}
+    <path d="M6 33 L18 50 L27 44 L24 30 Z M114 33 L102 50 L93 44 L96 30 Z" fill={era.trim} />
+    <rect x="0" y="0" width="120" height="120" fill={`url(#s-${uid})`} />
+  </g>
+  <path d="M38 10 C43 19 77 19 82 10 L77 8.6 C73 14.6 47 14.6 43 8.6 Z" fill={era.trim} />
+  <path d="M38 10 L24 15 L6 33 L18 50 L27 44 L27 110 L93 110 L93 44 L102 50 L114 33 L96 15 L82 10 C77 19 43 19 38 10 Z" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="1" stroke-linejoin="round" />
+  {short && <text x="60" y="58" text-anchor="middle" font-size={fs} font-weight="800" letter-spacing=".6" fill={era.text} font-family="'Schibsted Grotesk Variable', system-ui, sans-serif">{short}</text>}
+</svg>

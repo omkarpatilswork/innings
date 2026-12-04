@@ -1,0 +1,41 @@
+---
+// Small shirt in the team's kit colours, with the player's shirt number and initials.
+// An original drawing in team colours — not a replica of any official kit design.
+// Retired players: the colours of the club they played most IPL matches for, no number, and the shirt "hung up" on a hanger.
+// Other former players: most-played club colours, no number.
+import { kitOf } from '../data/kits';
+import { shirt } from '../data/teamHistory';
+import { playerByName } from '../lib/registry';
+interface Props { name: string; team?: string | null; size?: number; lock?: boolean }
+const { name, team, size = 34, lock = false } = Astro.props;
+const p = playerByName[name];
+const active = !!(p && (p.current || (p.team2026 && p.statusKind !== 'retired' && p.statusKind !== 'past')));
+const isRetired = p?.statusKind === 'retired';
+const mostPlayed = (() => {
+  if (!p) return null;
+  const m = new Map<string, number>();
+  if (p.ipl.length) p.ipl.forEach((l) => m.set(l.t, (m.get(l.t) ?? 0) + (l.m ?? 0)));
+  else p.pay.forEach((x) => m.set(x.team, (m.get(x.team) ?? 0) + 1));
+  return [...m.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+})();
+const lastPlayed = p ? ([...p.ipl].sort((a, b) => b.season - a.season)[0]?.t ?? p.pay[p.pay.length - 1]?.team ?? null) : null;
+// A page that passes a club (team page, season, auction) shows that club even for retired players.
+const club = lock && team ? team : isRetired ? team ?? mostPlayed : team ?? (active ? p?.current ?? p?.team2026 : lastPlayed) ?? null;
+const k = kitOf(club);
+const no = active && !isRetired ? shirt[name] : undefined;
+const ini = name.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).map((w) => w[0].toUpperCase()).slice(0, 2).join('');
+---
+<svg class:list={['jersey', { ret: isRetired }]} width={size} height={size} viewBox={isRetired ? '0 -6 40 46' : '0 0 40 40'} role={isRetired ? 'img' : undefined} aria-hidden={isRetired ? undefined : 'true'} aria-label={isRetired ? `${name}, retired` : undefined}>
+  {isRetired && <title>Retired{mostPlayed ? '' : ''}</title>}
+  {isRetired && <g class="hanger" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 1.6 C20 -1.2 18.2 -2.4 17.6 -3.6 C16.9 -5 18.4 -6 19.8 -5.6 C21 -5.3 21.4 -4.4 21.1 -3.6" />
+    <path d="M20 1.6 L6.5 6.2 M20 1.6 L33.5 6.2" />
+  </g>}
+  <path d="M13 3 L8 5 L2 11 L6 17 L9 15 L9 37 L31 37 L31 15 L34 17 L38 11 L32 5 L27 3 C25.5 6 14.5 6 13 3 Z" fill={k.body} stroke={k.line} stroke-width="1" stroke-linejoin="round" />
+  <path d="M2 11 L6 17 L9 15 L8.4 13 Z M38 11 L34 17 L31 15 L31.6 13 Z" fill={k.trim} />
+  <path d="M13 3 C14.5 6 25.5 6 27 3 L25 2.6 C23.5 4.6 16.5 4.6 15 2.6 Z" fill={k.trim} />
+  {no != null
+    ? <><text x="20" y={no >= 100 ? 24 : 25} text-anchor="middle" font-size={no >= 100 ? 10 : 13} font-weight="700" fill={k.text} font-family="'Schibsted Grotesk Variable', system-ui, sans-serif">{no}</text>
+       <text x="20" y="33.5" text-anchor="middle" font-size="6.4" font-weight="700" fill={k.text} opacity=".85" letter-spacing=".4" font-family="'Schibsted Grotesk Variable', system-ui, sans-serif">{ini}</text></>
+    : <text x="20" y="26" text-anchor="middle" font-size="10.5" font-weight="700" fill={k.text} letter-spacing=".3" font-family="'Schibsted Grotesk Variable', system-ui, sans-serif">{ini}</text>}
+</svg>

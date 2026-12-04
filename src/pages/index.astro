@@ -1,0 +1,342 @@
+---
+import Base from '../layouts/Base.astro';
+import Team from '../components/Team.astro';
+import Who from '../components/Who.astro';
+import Jersey from '../components/Jersey.astro';
+import Award from '../components/Award.astro';
+import Pict from '../components/Pict.astro';
+import { active, byId, defunct, nameIn } from '../data/franchises';
+import { seasons } from '../data/seasons';
+import { trades2027, purse2027, retained2027, released2027 } from '../data/squads';
+import { careers } from '../lib/stats';
+import { REC } from '../lib/records';
+import { fmtCr } from '../data/auctions';
+import { P, valued, players } from '../lib/registry';
+import Flag from '../components/Flag.astro';
+import { fmtPay } from '../lib/salary';
+import { AUCTIONS, allBuys } from '../lib/auctionData';
+import { auctionList, AUCTION_2027 as AU } from '../data/auctionList';
+
+const totalPurse = Object.values(purse2027).reduce((a, b) => a + b, 0);
+const maxPurse = Math.max(...Object.values(purse2027));
+const released = Object.values(released2027).flat().length;
+const tradesUnique = trades2027.filter((t) => !t.note?.startsWith('Swap with Arshdeep'));
+const CC = careers();
+const topRuns = [...CC].sort((a, b) => b.a.r - a.a.r)[0];
+const topWk = [...CC].sort((a, b) => b.a.w - a.a.w)[0];
+const latest = seasons[seasons.length - 1];
+const champ = byId[latest.champion];
+const titlesBy = Object.fromEntries(active.map((f) => [f.id, f.titles.length]));
+const ordered = [...active].sort((a, b) => b.titles.length - a.titles.length || a.firstSeason - b.firstSeason);
+const mvp = valued.filter((p) => p.current).slice(0, 6);
+const daysTo = Math.round((Date.UTC(2026, 11, 16) - Date.UTC(2026, 11, 4)) / 864e5);
+const topTier = auctionList.filter((r) => r.base === 200);
+const heroNames = [...topTier].sort((a, b) => (b.p?.valuation?.value ?? 0) - (a.p?.valuation?.value ?? 0) || b.ipl - a.ipl).slice(0, 8);
+const listOs = auctionList.filter((r) => r.country !== 'India').length;
+const auctionSpend = AUCTIONS.reduce((t, a) => t + a.spend, 0);
+const recordBid = [...allBuys].sort((a, b) => b.price - a.price)[0];
+const bargains = valued.filter((p) => p.current && p.salaryNow?.amount && p.valuation!.value > p.salaryNow.amount)
+  .map((p) => ({ p, gap: p.valuation!.value - p.salaryNow!.amount! })).sort((a, b) => b.gap - a.gap).slice(0, 5);
+const finalNote = latest.note?.match(/Player of the final: ([^(]+)\(([^)]+)\)/);
+const backToBack = champ.titles.includes(latest.year - 1);
+const purseSorted = Object.entries(purse2027).sort((a, b) => b[1] - a[1]);
+const richest = byId[purseSorted[0][0]];
+const tradeShow = tradesUnique.slice(0, 4);
+const top3v = mvp.slice(0, 3);
+const hs = REC.topScores[0], bb = REC.bestFigures[0], ht = REC.highTotals[0];
+const titleTally = ordered.filter((f) => f.titles.length);
+const champCount = new Set(seasons.map((x) => x.champion)).size;
+const orangeNow = latest.orange; const orangeP = P(orangeNow.player);
+const orangeAge = orangeP?.born ? latest.year - orangeP.born : null;
+const youngest = valued.filter((p) => p.current && p.born).sort((a, b) => b.born! - a.born!)[0];
+---
+<Base title="Innings — IPL players, values, salaries and records">
+  <section class="hm-car" data-carousel aria-roledescription="carousel" aria-label="Latest from the IPL">
+    <div class="car-track">
+      <a class="slide sl-hero" style="--tc:#A8261C" data-label="Auction list" aria-roledescription="slide" href="/auctions/2027/#list">
+          <span class="sl-mark" aria-hidden="true">{auctionList.length}</span>
+        <div class="sl-l">
+          <div class="kicker"><span class="sl-live">New</span> IPL 2027 auction list · published {AU.listDate}</div>
+          <h1 class="sl-title"><b>{auctionList.length}</b> players, <b>{AU.slots}</b> slots. The 2027 auction list is out.</h1>
+          <p class="sl-lede">Shortlisted from {AU.registered.toLocaleString('en-IN')} who registered: {auctionList.length - listOs} Indian, {listOs} overseas, {topTier.length} at the top ₹2 Cr base price. Ten teams bring {fmtCr(totalPurse)}; {richest.short} have the most, {fmtCr(purseSorted[0][1])}.</p>
+          <div class="sl-count" data-countdown={AU.start} aria-label={`${daysTo} days to the auction`}>
+            <div><b data-cd="d">{daysTo}</b><span>days</span></div><div><b data-cd="h">—</b><span>hours</span></div><div><b data-cd="m">—</b><span>mins</span></div>
+            <p>Wed 16 Dec · {AU.venue} · 11:00 IST</p>
+          </div>
+          <span class="sl-cta">See all {auctionList.length} players →</span>
+        </div>
+        <div class="sl-r sl-list">
+          <div class="sll-h"><span>At ₹2 Cr base</span><span>{topTier.length} players</span></div>
+          <div class="sll-grid">
+            {heroNames.map((r) => <div class="sll"><Jersey name={r.p?.name ?? r.name} team={r.team2026} size={46} /><b>{r.name}</b><i>{r.team2026 ? `released by ${byId[r.team2026].short}` : `${r.country} · ${r.role.toLowerCase()}`}</i></div>)}
+          </div>
+          <div class="sll-funnel"><div><b>{AU.registered.toLocaleString('en-IN')}</b><span>registered</span></div><i>→</i><div><b>{auctionList.length}</b><span>on the list</span></div><i>→</i><div><b>{AU.slots}</b><span>slots · {AU.overseasSlots} overseas</span></div></div>
+        </div>
+      </a>
+
+      <a class="slide" style={`--tc:${richest.color}`} data-label="Purses" aria-roledescription="slide" href="/auctions/2027/#purses">
+          <span class="sl-mark" aria-hidden="true">{daysTo}</span>
+        <div class="sl-l">
+          <div class="kicker">IPL 2027 auction · purses after retention</div>
+          <h2 class="sl-title"><b>{fmtCr(totalPurse)}</b> to spend in Goa</h2>
+          <p class="sl-lede">{released} players released. {richest.name} have the most to spend: {fmtCr(purseSorted[0][1])}. {byId[purseSorted[purseSorted.length - 1][0]].name} have the least, {fmtCr(purseSorted[purseSorted.length - 1][1])}.</p>
+          <span class="sl-cta">Auction preview →</span>
+        </div>
+        <div class="sl-r sl-purse">
+          {purseSorted.map(([id, v]) => <div class="pr"><Team id={id} label="none" link={false} /><span class="trk"><i style={`width:${(v / maxPurse) * 100}%;background:${byId[id].color}`}></i></span><b>{fmtCr(v)}</b></div>)}
+        </div>
+      </a>
+
+      <a class="slide" style={`--tc:${champ.color}`} data-label={`${latest.year} champions`} aria-roledescription="slide" href={`/seasons/${latest.year}/`}>
+          <span class="sl-mark" aria-hidden="true">{latest.year}</span>
+        <div class="sl-l">
+          <div class="kicker">IPL {latest.year} champions</div>
+          <h2 class="sl-title">{champ.short} {backToBack ? 'win back-to-back titles' : 'are champions'}</h2>
+          <p class="sl-lede">{champ.name} beat {byId[latest.runnerUp].name} by {latest.margin} in the final at {latest.venue.split(',')[0]}. {champ.short} have now won {champ.titles.length} title{champ.titles.length > 1 ? 's' : ''}: {champ.titles.join(', ')}.</p>
+          <span class="sl-cta">The {latest.year} season →</span>
+        </div>
+        <div class="sl-r sl-champ">
+          <div class="sc-crest"><Award kind="title" size={96} uid="car1" /><Team id={champ.id} size="lg" label="none" link={false} /></div>
+          <div class="sc-caps">
+            <div><Award kind="orange" size={34} uid="car2" /><span>Orange Cap</span><b>{latest.orange.player}</b><i>{latest.orange.value} runs</i></div>
+            <div><Award kind="purple" size={34} uid="car3" /><span>Purple Cap</span><b>{latest.purple.player}</b><i>{latest.purple.value} wickets</i></div>
+            {finalNote && <div><Award kind="final" size={34} uid="car4" /><span>Player of the final</span><b>{finalNote[1].trim()}</b><i>{finalNote[2]}</i></div>}
+          </div>
+        </div>
+      </a>
+
+      <a class="slide" style={`--tc:${byId[tradeShow[0].to].color}`} data-label="Trades" aria-roledescription="slide" href="/auctions/2027/">
+          <span class="sl-mark" aria-hidden="true">{tradesUnique.length}</span>
+        <div class="sl-l">
+          <div class="kicker">Trade window · closes 9 December</div>
+          <h2 class="sl-title">{tradeShow[0].player} moves to {byId[tradeShow[0].to].short}{tradeShow[0].note?.startsWith('Swap') ? ` in a swap` : ''}</h2>
+          <p class="sl-lede">{tradesUnique.length} trades before the 2027 auction. {tradeShow[0].note ?? ''}{tradeShow[0].fee ? ` · ${fmtCr(tradeShow[0].fee)}` : ''}.</p>
+          <span class="sl-cta">Every move →</span>
+        </div>
+        <div class="sl-r sl-trades">
+          {tradeShow.map((t) => <div class="tr"><Jersey name={t.player} team={t.to} size={44} /><span class="nm">{t.player}</span><span class="mv"><Team id={t.from} label="none" /><i>→</i><Team id={t.to} label="none" /></span>{t.fee ? <b>{fmtCr(t.fee)}</b> : <b></b>}</div>)}
+        </div>
+      </a>
+
+      <a class="slide" style={`--tc:${byId[top3v[0].current!].color}`} data-label="Most valuable" aria-roledescription="slide" href="/players/">
+          <span class="sl-mark" aria-hidden="true">{top3v[0].valuation!.value}</span>
+        <div class="sl-l">
+          <div class="kicker">Market values · November 2026</div>
+          <h2 class="sl-title">{top3v[0].name} is the most valuable player in the IPL</h2>
+          <p class="sl-lede">Estimated at {fmtCr(top3v[0].valuation!.value)} — what he would fetch at an auction today. {top3v[1].name} and {top3v[2].name} follow.</p>
+          <span class="sl-cta">What every player is worth →</span>
+        </div>
+        <div class="sl-r sl-mv">
+          {[top3v[1], top3v[0], top3v[2]].map((p) => { const r = top3v.indexOf(p) + 1; return <div class:list={['mvx', `r${r}`]}><span class="rk">{r}</span><Jersey name={p.name} team={p.current} size={r === 1 ? 110 : 84} /><b>{p.name}</b><i>{fmtCr(p.valuation!.value)}</i></div>; })}
+        </div>
+      </a>
+
+      <a class="slide" style="--tc:#A8261C" data-label="Records" aria-roledescription="slide" href="/records/">
+          <span class="sl-mark" aria-hidden="true">{ht.r}</span>
+        <div class="sl-l">
+          <div class="kicker">Records · 2008–{latest.year}</div>
+          <h2 class="sl-title"><b>{ht.r}</b> — the highest total in IPL history</h2>
+          <p class="sl-lede">{byId[ht.t].name} made {ht.r}/{ht.w} against {byId[ht.o].short} in {ht.y}. Every record is counted ball by ball from {REC.matches.toLocaleString('en-IN')} matches.</p>
+          <span class="sl-cta">Every record →</span>
+        </div>
+        <div class="sl-r sl-recs">
+          <div><Pict k="hundred" size={34} /><span>Highest score</span><b>{hs.r}{hs.no ? '*' : ''}</b><i>{hs.pn}, {hs.y}</i></div>
+          <div><Pict k="ball" size={34} /><span>Best bowling</span><b>{bb.w}/{bb.r}</b><i>{bb.pn}, {bb.y}</i></div>
+          <div><Pict k="bat" size={34} /><span>Most runs</span><b>{topRuns.a.r.toLocaleString('en-IN')}</b><i>{topRuns.name}</i></div>
+          <div><Pict k="gavel" size={34} /><span>Record bid</span><b>{fmtCr(recordBid.price)}</b><i>{recordBid.player}, {recordBid.season}</i></div>
+        </div>
+      </a>
+
+      <a class="slide" style={`--tc:${byId[titleTally[0].id].color}`} data-label="History" aria-roledescription="slide" href="/seasons/">
+          <span class="sl-mark" aria-hidden="true">{seasons.length}</span>
+        <div class="sl-l">
+          <div class="kicker">History · {seasons.length} seasons</div>
+          <h2 class="sl-title">{seasons.length} seasons, {champCount} champions</h2>
+          <p class="sl-lede">{titleTally[0].titles.length === titleTally[1].titles.length ? `${titleTally[0].name} and ${titleTally[1].name} have ${titleTally[0].titles.length} titles each.` : `${titleTally[0].name} lead with ${titleTally[0].titles.length} titles.`} Rajasthan Royals won the first, in 2008; Deccan Chargers took 2009 in South Africa.</p>
+          <span class="sl-cta">Season archive →</span>
+        </div>
+        <div class="sl-r sl-hist">
+          {seasons.map((x) => <div style={`--c:${byId[x.champion].color}`} title={`${x.year}: ${nameIn(byId[x.champion], x.year).name}`}><Team id={x.champion} season={x.year} label="none" link={false} /><span>{String(x.year).slice(2)}</span></div>)}
+        </div>
+      </a>
+
+      {orangeAge != null && orangeAge < 21 && (
+        <a class="slide" style={`--tc:${byId[orangeNow.team].color}`} data-label="Did you know" aria-roledescription="slide" href={`/players/${orangeP!.slug}/`}>
+          <span class="sl-mark" aria-hidden="true">{orangeAge}</span>
+          <div class="sl-l">
+            <div class="kicker">Did you know</div>
+            <h2 class="sl-title">{orangeNow.player} won the Orange Cap at {orangeAge}</h2>
+            <p class="sl-lede">{orangeNow.value} runs for {byId[orangeNow.team].name} in {latest.year}. He is now valued at {orangeP?.valuation ? fmtCr(orangeP.valuation.value) : '—'} — on a salary of {orangeP?.salaryNow ? fmtPay(orangeP.salaryNow) : '—'}.</p>
+            <span class="sl-cta">His profile →</span>
+          </div>
+          <div class="sl-r sl-fact">
+            <Jersey name={orangeNow.player} team={orangeNow.team} size={150} />
+            <div><Award kind="orange" size={58} uid="car5" /><b>{orangeNow.value}</b><span>runs in {latest.year}</span></div>
+          </div>
+        </a>
+      )}
+    </div>
+    <div class="car-nav">
+      <span class="car-count"><b data-car-now>01</b> / <span data-car-total>08</span></span>
+      <div class="car-tabs" role="tablist"></div>
+      <button class="car-arrow" data-car-play aria-label="Pause the carousel" title="Pause">❚❚</button>
+      <button class="car-arrow" data-car-prev aria-label="Previous slide">‹</button>
+      <button class="car-arrow" data-car-next aria-label="Next slide">›</button>
+    </div>
+  </section>
+
+  <div class="hm-searchrow">
+    <button class="hm-search" data-open-search>
+      <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M11 11l4 4" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span>Search a player, team or season — “Kohli”, “KKR”, “2016”</span><kbd>/</kbd>
+    </button>
+    <div class="hm-quick">
+      <a href="/auctions/2027/#list">2027 auction list</a><a href="/players/">Market values</a><a href="/records/">Records</a><a href="/compare/">Compare players</a>
+    </div>
+  </div>
+
+  <div class="hm-ticker" aria-label="Innings in numbers">
+    <div><b>19</b><span>seasons</span></div>
+    <div><b>{REC.matches.toLocaleString('en-IN')}</b><span>matches, ball by ball</span></div>
+    <div><b>{players.length.toLocaleString('en-IN')}</b><span>player profiles</span></div>
+    <div><b>₹{Math.round(auctionSpend).toLocaleString('en-IN')} Cr</b><span>spent at 19 auctions</span></div>
+    <div><b>{fmtCr(recordBid.price)}</b><span>record bid · {recordBid.player}</span></div>
+  </div>
+
+  <section class="section" aria-labelledby="mvp-h">
+    <div class="section-head"><h2 id="mvp-h" class="h2">The most valuable players in the IPL</h2><a class="more" href="/players/market-values/">Full ranking</a></div>
+    <div class="hm-mvp">
+      {mvp.map((p, i) => { const t = byId[p.current!]; return (
+        <a class="mv-card" href={`/players/${p.slug}/`} style={`--tc:${t.color}`}>
+          <span class="rk">{i + 1}</span>
+          <div class="mv-shirt"><Jersey name={p.name} team={p.current} size={84} /></div>
+          <div class="mv-name">{p.name}</div>
+          <div class="mv-meta"><Flag c={p.country} /> {p.roleLabel} · {t.short}</div>
+          <div class="mv-val">{fmtCr(p.valuation!.value)}</div>
+          <div class="mv-sal">Salary {p.salaryNow ? fmtPay(p.salaryNow) : '—'}</div>
+        </a>); })}
+    </div>
+    <p class="src">Market value is what a player would cost at auction today — never below his salary. <a href="/about/#valuation"><u>How it works</u></a>.</p>
+  </section>
+
+  <section class="section hm-cabinet" aria-labelledby="cab-h">
+    <div class="section-head"><h2 id="cab-h" class="h2">Nineteen champions</h2><a class="more" href="/seasons/">Season archive</a></div>
+    <div class="cab-row">
+      {seasons.map((s) => { const t = byId[s.champion]; return (
+        <a class="cab" href={`/seasons/${s.year}/`} style={`--tc:${t.color};--tk:${t.ink}`} title={`${s.year}: ${nameIn(t, s.year).name} beat ${byId[s.runnerUp] ? nameIn(byId[s.runnerUp], s.year).name : ''} by ${s.margin}`}>
+          <span class="y">{String(s.year).slice(2)}</span>
+          <span class="c"><Team id={s.champion} label="none" link={false} season={s.year} /></span>
+          <span class="n">{nameIn(t, s.year).short}</span>
+        </a>); })}
+    </div>
+    <div class="cab-tally">
+      {ordered.filter((f) => f.titles.length).map((f) => <span><Team id={f.id} label="none" /><b>{f.titles.length}</b></span>)}
+      <span class="muted small">titles, active franchises · plus Deccan Chargers 2009</span>
+    </div>
+  </section>
+
+  <div class="grid g-main section hm-two">
+    <section aria-labelledby="purse-h">
+      <div class="section-head"><h2 id="purse-h" class="h2">Money left for the auction</h2><a class="more" href="/auctions/2027/">Auction preview</a></div>
+      <div class="purse">
+        {Object.entries(purse2027).sort((a, b) => b[1] - a[1]).map(([id, v]) => (
+          <a class="pr" href={`/teams/${byId[id].slug}/`}><Team id={id} label="none" link={false} /><span class="nm">{byId[id].short}</span>
+            <span class="trk"><i style={`width:${(v / maxPurse) * 100}%;background:${byId[id].color}`}></i></span><b>{fmtCr(v)}</b><span class="xs muted">{retained2027[id].length} kept</span></a>))}
+      </div>
+      <p class="src">Purse left after retentions (₹130 Cr cap). Source: Wisden, 17 Nov 2026.</p>
+    </section>
+    <section aria-labelledby="moves-h">
+      <div class="section-head"><h2 id="moves-h" class="h2">Trade window</h2></div>
+      <ul class="trades">
+        {tradesUnique.map((t) => <li><Who name={t.player} team={t.to} meta={t.note ?? 'Trade'} /><span class="arrow"><Team id={t.from} label="none" /> → <Team id={t.to} label="none" /></span></li>)}
+      </ul>
+    </section>
+  </div>
+
+  <section class="section" aria-labelledby="value-h">
+    <div class="section-head"><h2 id="value-h" class="h2">Worth more than they’re paid</h2><span class="small muted">market value minus 2027 salary</span></div>
+    <div class="bargains">
+      {bargains.map(({ p, gap }) => (
+        <div class="bg">
+          <Who name={p.name} team={p.current} meta={`${byId[p.current!].short} · paid ${fmtPay(p.salaryNow!)}`} />
+          <b>+{fmtCr(gap)}</b>
+        </div>))}
+    </div>
+  </section>
+
+  <section class="section hm-records" aria-labelledby="rec-h">
+    <div class="section-head"><h2 id="rec-h" class="h2">Records</h2><a class="more" href="/records/">Every record</a></div>
+    <div class="rec-tiles">
+      <a href="/records/#career"><span class="l">Most runs</span><span class="v">{topRuns.a.r.toLocaleString('en-IN')}</span><span class="w">{topRuns.name}</span></a>
+      <a href="/records/#career"><span class="l">Most wickets</span><span class="v">{topWk.a.w}</span><span class="w">{topWk.name}</span></a>
+      <a href="/records/#batting"><span class="l">Highest score</span><span class="v">{REC.topScores[0].r}{REC.topScores[0].no ? '*' : ''}</span><span class="w">{REC.topScores[0].pn}, {REC.topScores[0].y}</span></a>
+      <a href="/records/#batting"><span class="l">Fastest hundred</span><span class="v">{REC.fast100[0].bf}<small> balls</small></span><span class="w">{REC.fast100[0].pn}, {REC.fast100[0].y}</span></a>
+      <a href="/records/#bowling"><span class="l">Best figures</span><span class="v">{REC.bestFigures[0].w}/{REC.bestFigures[0].r}</span><span class="w">{REC.bestFigures[0].pn}, {REC.bestFigures[0].y}</span></a>
+      <a href="/records/#teams"><span class="l">Highest total</span><span class="v">{REC.highTotals[0].r}/{REC.highTotals[0].w}</span><span class="w">{byId[REC.highTotals[0].t].name}, {REC.highTotals[0].y}</span></a>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="teams-h">
+    <div class="section-head"><h2 id="teams-h" class="h2">Franchises</h2><a class="more" href="/teams/">All 15, including defunct</a></div>
+    <div class="fr-grid">
+      {ordered.map((f) => (
+        <a class="fr" href={`/teams/${f.slug}/`} style={`--tc:${f.color}`}>
+          <Team id={f.id} size="lg" label="none" link={false} />
+          <div><div class="nm">{f.name}</div><div class="xs muted">{f.city} · since {f.firstSeason}</div></div>
+          <div class="ti">{f.titles.length ? <><b>{f.titles.length}</b><span>title{f.titles.length > 1 ? 's' : ''}</span></> : <span class="muted xs">No title yet</span>}</div>
+        </a>))}
+    </div>
+    <p class="src">Also in the archive: {defunct.map((f, i) => <><a href={`/teams/${f.slug}/`}><u>{f.name}</u></a>{i < defunct.length - 1 ? ', ' : '.'}</>)}</p>
+  </section>
+
+  <section class="section" aria-labelledby="following-h">
+    <div class="section-head"><h2 id="following-h" class="h2">Following</h2></div>
+    <div data-following style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    <p data-following-empty class="small muted">Tap <b>☆ Follow</b> on any player or team. They will appear here on this device.</p>
+  </section>
+</Base>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-carousel]').forEach((root) => {
+    const track = root.querySelector<HTMLElement>('.car-track')!;
+    const slides = [...track.querySelectorAll<HTMLElement>('.slide')];
+    const tabs = root.querySelector<HTMLElement>('.car-tabs')!;
+    const now = root.querySelector<HTMLElement>('[data-car-now]');
+    const total = root.querySelector<HTMLElement>('[data-car-total]'); if (total) total.textContent = String(slides.length).padStart(2, '0');
+    const play = root.querySelector<HTMLButtonElement>('[data-car-play]')!;
+    const DUR = 6000;
+    let i = 0, timer: number | undefined, playing = true;
+    slides.forEach((s, k) => {
+      const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-label', s.dataset.label ?? `Slide ${k + 1}`);
+      b.innerHTML = `<span>${s.dataset.label}</span><i></i>`; b.addEventListener('click', () => go(k, true)); tabs.appendChild(b);
+    });
+    const go = (k: number, user = false) => {
+      i = (k + slides.length) % slides.length;
+      track.style.transform = `translateX(${-i * 100}%)`;
+      slides.forEach((s, n) => { s.classList.toggle('on', n === i); s.setAttribute('aria-hidden', String(n !== i)); s.tabIndex = n === i ? 0 : -1; });
+      [...tabs.children].forEach((t, n) => { t.setAttribute('aria-selected', String(n === i)); t.classList.remove('run'); if (n === i && playing) { void (t as HTMLElement).offsetWidth; t.classList.add('run'); } });
+      if (now) now.textContent = String(i + 1).padStart(2, '0');
+      if (user) restart();
+    };
+    const restart = () => { clearInterval(timer); if (playing) timer = window.setInterval(() => go(i + 1), DUR); };
+    const setPlaying = (v: boolean) => { playing = v; root.classList.toggle('paused', !v); play.textContent = v ? '❚❚' : '▶'; play.setAttribute('aria-label', v ? 'Pause the carousel' : 'Play the carousel'); play.title = v ? 'Pause' : 'Play'; go(i); restart(); };
+    play.addEventListener('click', () => setPlaying(!playing));
+    root.querySelector('[data-car-prev]')!.addEventListener('click', () => go(i - 1, true));
+    root.querySelector('[data-car-next]')!.addEventListener('click', () => go(i + 1, true));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearInterval(timer); else restart(); });
+    let x0: number | null = null, moved = false;
+    track.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; moved = false; }, { passive: true });
+    track.addEventListener('touchmove', (e) => { if (x0 != null && Math.abs(e.touches[0].clientX - x0) > 10) moved = true; }, { passive: true });
+    track.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) go(i + (dx < 0 ? 1 : -1), true); x0 = null; });
+    track.addEventListener('click', (e) => { if (moved) { e.preventDefault(); moved = false; } });
+    root.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') go(i + 1, true); if (e.key === 'ArrowLeft') go(i - 1, true); });
+    go(0); restart();
+  });
+  document.querySelectorAll<HTMLElement>('[data-countdown]').forEach((el) => {
+    const to = Date.parse(el.dataset.countdown!);
+    const put = (k: string, v: number) => { const b = el.querySelector(`[data-cd="${k}"]`); if (b) b.textContent = String(v).padStart(2, '0'); };
+    const tick = () => { const ms = Math.max(0, to - Date.now()); put('d', Math.floor(ms / 864e5)); put('h', Math.floor(ms / 36e5) % 24); put('m', Math.floor(ms / 6e4) % 60); };
+    tick(); setInterval(tick, 30000);
+  });
+</script>
+

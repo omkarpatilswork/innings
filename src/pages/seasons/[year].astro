@@ -1,0 +1,157 @@
+---
+import Base from '../../layouts/Base.astro';
+import Team from '../../components/Team.astro';
+import Who from '../../components/Who.astro';
+import Award from '../../components/Award.astro';
+import Pict from '../../components/Pict.astro';
+import Board from '../../components/Board.astro';
+import { seasons, type Season } from '../../data/seasons';
+import { nameIn, byId } from '../../data/franchises';
+import { SEASON_SUM, fmtDate } from '../../lib/records';
+import { playerSeasons } from '../../lib/stats';
+import { bySeason as auctionBy } from '../../lib/auctionData';
+import { fmtCr } from '../../data/auctions';
+
+export function getStaticPaths() { return seasons.map((s) => ({ params: { year: String(s.year) }, props: { s } })); }
+const { s } = Astro.props as { s: Season };
+const ix = seasons.findIndex((x) => x.year === s.year);
+const prev = seasons[ix - 1], next = seasons[ix + 1];
+const S = SEASON_SUM[s.year];
+const champ = byId[s.champion], ru = byId[s.runnerUp];
+const tn = (t: string) => (byId[t] ? nameIn(byId[t], s.year) : { name: t, short: t });
+const final = S?.playoffs.find((p) => p.stage === 'Final');
+const ko = (S?.playoffs ?? []).filter((p) => p.stage !== 'Final' && p.stage !== '3rd Place Play-Off');
+const third = S?.playoffs.find((p) => p.stage === '3rd Place Play-Off');
+const modern = ko.some((p) => p.stage.startsWith('Qualifier'));
+const PS = playerSeasons().filter((x) => x.season === s.year);
+const top = (k: (x: (typeof PS)[number]) => number, n = 5) => [...PS].sort((a, b) => k(b) - k(a)).slice(0, n);
+const runs = top((x) => x.a.r).map((x) => ({ name: x.name, team: x.team, v: x.a.r, sub: `${tn(x.team).short} · SR ${x.a.sr?.toFixed(1)}` }));
+const wkts = top((x) => x.a.w * 1000 - (x.a.econ ?? 0)).map((x) => ({ name: x.name, team: x.team, v: x.a.w, sub: `${tn(x.team).short} · econ ${x.a.econ?.toFixed(2)}` }));
+const sixes = top((x) => x.a.x6).map((x) => ({ name: x.name, team: x.team, v: x.a.x6, sub: `${tn(x.team).short} · ${x.a.r} runs` }));
+const playerTeam = (n: string) => PS.find((x) => x.name === n)?.team ?? null;
+const finalPotm = final?.potmn ?? null;
+const maxPts = Math.max(1, ...(S?.table ?? []).map((r) => r.pts));
+const qualifiers = s.year >= 2011 ? 4 : 4;
+const auc = auctionBy[s.year];
+const st = S?.stats;
+const perMatch = st ? (st.runs / st.m).toFixed(0) : null;
+const stageName = (x: string) => ({ 'Semi Final': 'Semi-final', 'Elimination Final': 'Eliminator', '3rd Place Play-Off': 'Third place' } as Record<string, string>)[x] ?? x;
+---
+<Base title={`IPL ${s.year}`} section="Seasons" crumbs={[['Seasons', '/seasons/'], [String(s.year)]]} description={`IPL ${s.year}: ${champ.name} won. Final, playoffs, points table, caps, leaders and season records.`}>
+  <div class="ss-nav">
+    {prev ? <a href={`/seasons/${prev.year}/`}>← {prev.year}</a> : <span></span>}
+    <div class="ss-years">{seasons.map((x) => <a href={`/seasons/${x.year}/`} aria-current={x.year === s.year ? 'page' : undefined} style={`--tc:${byId[x.champion].color}`}>{String(x.year).slice(2)}</a>)}</div>
+    {next ? <a href={`/seasons/${next.year}/`}>{next.year} →</a> : <span></span>}
+  </div>
+
+  <section class="ss-hero" style={`--tc:${champ.color};--tr:${ru.color}`}>
+    <div class="ss-year" aria-hidden="true">{s.year}</div>
+    <div class="ss-hero-l">
+      <div class="kicker">Season {ix + 1} of {seasons.length} · {s.teams} teams{st ? ` · ${st.m} matches` : ''}</div>
+      <h1 class="ss-title">IPL {s.year}</h1>
+      <div class="ss-champ"><Award kind="title" size={86} uid="sc" /><div><div class="lbl">Champions</div><div class="nm">{tn(s.champion).name}</div><div class="sub">beat {tn(s.runnerUp).name} by {s.margin}</div></div></div>
+    </div>
+    {final && final.a && final.b && (
+      <div class="ss-final">
+        <div class="lbl">The final · {fmtDate(final.d)}</div>
+        {[final.a, final.b].map((x) => (
+          <div class:list={['row', { won: x.t === final.win }]}><Team id={x.t} season={s.year} label="full" link={false} /><b>{x.r}/{x.w}</b><span>{x.ov} ov</span></div>
+        ))}
+        <div class="ft">{s.venue}</div>
+        {finalPotm && <div class="ft">Player of the final: <b>{finalPotm}</b></div>}
+      </div>
+    )}
+  </section>
+
+  <section class="section ss-awards" aria-label="Awards">
+    <div class="aw"><Award kind="orange" size={56} uid="ao" /><div><div class="k">Orange Cap</div><Who name={s.orange.player} team={s.orange.team} meta={`${s.orange.value} runs · ${tn(s.orange.team).short}`} /></div></div>
+    <div class="aw"><Award kind="purple" size={56} uid="ap" /><div><div class="k">Purple Cap</div><Who name={s.purple.player} team={s.purple.team} meta={`${s.purple.value} wickets · ${tn(s.purple.team).short}`} /></div></div>
+    <div class="aw"><Award kind="pot" size={56} uid="at" /><div><div class="k">Player of the tournament</div><Who name={s.pot} team={s.potTeam ?? playerTeam(s.pot)} meta={s.potTeam ? tn(s.potTeam).short : ''} /></div></div>
+    {finalPotm && <div class="aw"><Award kind="final" size={56} uid="af" /><div><div class="k">Player of the final</div><Who name={finalPotm} team={playerTeam(finalPotm)} meta={playerTeam(finalPotm) ? tn(playerTeam(finalPotm)!).short : ''} /></div></div>}
+  </section>
+
+  {ko.length > 0 && final && (
+    <section class="section">
+      <div class="section-head"><h2 class="h2">Road to the final</h2><span class="small muted">{modern ? 'Qualifier 1, Eliminator, Qualifier 2, Final' : 'Semi-finals and final'}</span></div>
+      <div class:list={['bracket', { modern }]}>
+        <div class="col">
+          {ko.filter((p) => !modern || p.stage !== 'Qualifier 2').map((p) => (
+            <div class="mc"><div class="stg">{stageName(p.stage)}</div>
+              {[p.a, p.b].map((x) => x && <div class:list={['tm', { won: x.t === p.win }]}><Team id={x.t} season={s.year} link={false} /><b>{x.r}/{x.w}</b></div>)}
+              <div class="mg">{p.win ? `${tn(p.win).short} won by ${p.margin}` : p.margin}{p.dl ? ' (DLS)' : ''}</div></div>))}
+        </div>
+        {modern && (
+          <div class="col mid">
+            {ko.filter((p) => p.stage === 'Qualifier 2').map((p) => (
+              <div class="mc"><div class="stg">Qualifier 2</div>
+                {[p.a, p.b].map((x) => x && <div class:list={['tm', { won: x.t === p.win }]}><Team id={x.t} season={s.year} link={false} /><b>{x.r}/{x.w}</b></div>)}
+                <div class="mg">{p.win ? `${tn(p.win).short} won by ${p.margin}` : p.margin}</div></div>))}
+          </div>
+        )}
+        <div class="col fin">
+          <div class="mc final"><div class="stg"><Award kind="title" size={22} uid="bf" /> Final</div>
+            {[final.a, final.b].map((x) => x && <div class:list={['tm', { won: x.t === final.win }]}><Team id={x.t} season={s.year} link={false} /><b>{x.r}/{x.w}</b></div>)}
+            <div class="mg">{tn(final.win!).short} won by {final.margin}</div></div>
+          {third && third.a && third.b && <div class="mc small3"><div class="stg">Third place</div>{[third.a, third.b].map((x) => <div class:list={['tm', { won: x!.t === third.win }]}><Team id={x!.t} season={s.year} link={false} /><b>{x!.r}/{x!.w}</b></div>)}</div>}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {S && S.table.length > 0 && (
+    <section class="section">
+      <div class="section-head"><h2 class="h2">League table</h2><span class="small muted">after the league stage · top {qualifiers} reached the playoffs</span></div>
+      <div class="ptable">
+        {S.table.map((r, i) => (
+          <div class:list={['pr', { q: i < qualifiers, cut: i === qualifiers - 1 }]} style={`--tc:${byId[r.t]?.color};--tk:${byId[r.t]?.ink}`}>
+            <span class="ps">{r.pos ?? i + 1}</span>
+            <span class="tm"><Team id={r.t} season={s.year} label="full" /></span>
+            <span class="rec">{r.w}–{r.l}{r.p - r.w - r.l > 0 ? `–${r.p - r.w - r.l}` : ''}</span>
+            <span class="pts"><i style={`width:${(r.pts / maxPts) * 100}%`}></i><b>{r.pts}</b></span>
+            <span class="nrr">{r.nrr > 0 ? '+' : ''}{r.nrr.toFixed(3)}</span>
+            <span class="form hide-m">{r.form.split('').map((c) => <i class={c === 'W' ? 'w' : c === 'L' ? 'l' : 'n'} title={c}></i>)}</span>
+            <span class="fin hide-m">{r.t === s.champion ? <span class="tag ink">Champions</span> : r.t === s.runnerUp ? <span class="tag">Runners-up</span> : ''}</span>
+          </div>))}
+      </div>
+      <p class="src">W–L(–no result) record, points and net run rate after the league stage; dots show the last five league results.</p>
+    </section>
+  )}
+
+  {st && (
+    <section class="section">
+      <div class="section-head"><h2 class="h2">The season in numbers</h2></div>
+      <div class="ss-stats">
+        <div><Pict k="ball" /><b>{st.m}</b><span>matches</span></div>
+        <div><Pict k="bat" /><b>{st.runs.toLocaleString('en-IN')}</b><span>runs · {perMatch} a match</span></div>
+        <div><Pict k="six" /><b>{st.x6.toLocaleString('en-IN')}</b><span>sixes</span></div>
+        <div><Pict k="four" /><b>{st.x4.toLocaleString('en-IN')}</b><span>fours</span></div>
+        <div><Pict k="hundred" /><b>{st.h}</b><span>hundreds · {st.f} fifties</span></div>
+        <div><Pict k="stumps" /><b>{st.w}</b><span>wickets</span></div>
+      </div>
+      <div class="ss-feats">
+        <div><span class="k">Highest score</span><b>{st.hs.r}{st.hs.no ? '*' : ''}<small> ({st.hs.b})</small></b><Who name={st.hs.pn} team={st.hs.t} meta={tn(st.hs.t).short} /></div>
+        <div><span class="k">Best figures</span><b>{st.bb.w}/{st.bb.r}</b><Who name={st.bb.pn} team={st.bb.t} meta={tn(st.bb.t).short} /></div>
+        <div><span class="k">Highest total</span><b>{st.ht.r}/{st.ht.w}</b><span class="tmrow"><Team id={st.ht.t} season={s.year} label="full" /> <span class="muted small">v {tn(st.ht.o).short}</span></span></div>
+        {st.f50 && <div><span class="k">Fastest fifty</span><b>{st.f50.bf}<small> balls</small></b><Who name={st.f50.pn} team={st.f50.t} meta={tn(st.f50.t).short} /></div>}
+      </div>
+    </section>
+  )}
+
+  {PS.length > 0 && (
+    <section class="section">
+      <div class="section-head"><h2 class="h2">Leaders</h2></div>
+      <div class="boards three">
+        <Board title="Most runs" rows={runs} />
+        <Board title="Most wickets" rows={wkts} />
+        <Board title="Most sixes" rows={sixes} />
+      </div>
+    </section>
+  )}
+
+  <section class="section ss-links">
+    {auc && <a href={`/auctions/${s.year}/`}><span class="k">The auction</span><b>{fmtCr(auc.spend)} on {auc.n} players</b><span class="sub">Top buy: {auc.top.player}, {fmtCr(auc.top.price)}</span></a>}
+    {s.year >= 2012 && <a href={`/teams/${champ.slug}/${s.year}/`}><span class="k">Champions’ squad</span><b>{tn(s.champion).name} {s.year}</b><span class="sub">Salaries, arrivals and departures</span></a>}
+    <a href="/records/"><span class="k">All-time records</span><b>Every IPL record</b><span class="sub">Runs, wickets, totals and partnerships</span></a>
+  </section>
+  <p class="src">Scores, playoffs, table, leaders and season numbers computed from every match in <a href="https://cricsheet.org/" rel="noopener"><u>Cricsheet</u></a> ball-by-ball data (ODbL); super overs excluded. Caps and player of the tournament from the season records.{s.note && ` ${s.note}`}</p>
+</Base>
