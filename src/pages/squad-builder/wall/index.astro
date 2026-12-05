@@ -1,0 +1,30 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { sbTeams } from '../../../data/squadBuilder';
+const teams = JSON.stringify(sbTeams.map((t) => ({ id: t.id, short: t.short, name: t.name, logo: t.logo, kit: t.kit })));
+---
+<Base title="The Squad Wall" section="Squad Builder" crumbs={[['Squad Builder', '/squad-builder/'], ['Squad Wall']]} description="Fans' IPL 2027 squads, built with each team's real purse on the real auction list. Like them, comment, copy the ones you rate.">
+  <script type="application/json" id="wall-teams" set:html={teams} />
+  <div class="wall" data-wall="feed">
+    <div class="wall-head">
+      <div><p class="kicker red">Squad Builder</p><h1 class="h1">The Squad Wall</h1>
+        <p class="lede">Fans' IPL 2027 squads, built with each team's real purse on the real auction list. Like them, argue in the comments, copy the ones you rate.</p></div>
+      <div class="wall-side"><a class="btn sb-primary" href="/squad-builder/">Build a squad</a><div class="wall-me" id="wall-me"></div></div>
+    </div>
+    <div class="wall-filters">
+      <div class="wall-teams" role="group" aria-label="Team">
+        <button type="button" class="btn ghost" data-team="all" aria-pressed="true">All</button>
+        {sbTeams.map((t) => <button type="button" class="wall-tb" data-team={t.id} aria-pressed="false" aria-label={t.name}><span class="mono logo md"><img src={t.logo} alt="" width="36" height="36" loading="lazy" /></span></button>)}
+      </div>
+      <div class="wall-opts">
+        <label><span class="sr">Sort</span><select id="wall-sort"><option value="likes">Most liked</option><option value="new">Newest</option></select></label>
+        <label class="sb-only"><input type="checkbox" id="wall-pre" /> Pre-auction only</label>
+        <label class="sb-only"><input type="checkbox" id="wall-mine" /> Mine</label>
+      </div>
+    </div>
+    <div id="wall-body" aria-live="polite"><p class="muted">Loading squads…</p></div>
+    <div class="wall-morebox"><button type="button" class="btn ghost" id="wall-more" data-more hidden>Load more squads</button></div>
+  </div>
+  <div class="sb-toast" id="sb-toast" role="status" hidden></div>
+  <script src="../../../scripts/wall.ts"></script>
+</Base>

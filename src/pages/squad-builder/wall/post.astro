@@ -1,0 +1,15 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { sbTeams } from '../../../data/squadBuilder';
+const teams = JSON.stringify(sbTeams.map((t) => ({ id: t.id, short: t.short, name: t.name, logo: t.logo, kit: t.kit })));
+---
+<Base title="A squad on the Wall" section="Squad Builder" crumbs={[['Squad Builder', '/squad-builder/'], ['Squad Wall', '/squad-builder/wall/'], ['Squad']]} description="A fan's IPL 2027 squad on the Innings Squad Wall.">
+  <script type="application/json" id="wall-teams" set:html={teams} />
+  <div class="wall" data-wall="post">
+    <div class="wall-head slim"><a href="/squad-builder/wall/" class="xs">← The Squad Wall</a><div class="wall-me" id="wall-me"></div></div>
+    <div id="wall-body" aria-live="polite"><p class="muted">Loading…</p></div>
+    <button type="button" id="wall-more" hidden></button>
+  </div>
+  <div class="sb-toast" id="sb-toast" role="status" hidden></div>
+  <script src="../../../scripts/wall.ts"></script>
+</Base>

@@ -1374,3 +1374,72 @@ dialog.sb-share { width: min(560px, calc(100vw - 24px)); }
   .sb-controls .sb-pills .btn { flex: none; }
   .sb-toast { bottom: 80px; font-size: 13px; }
 }
+
+/* ── Squad Wall ───────────────────────────────────── */
+.wall { padding: var(--s5) 0 var(--s7); }
+.wall-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--s4) var(--s6); }
+.wall-head > div:first-child { flex: 1 1 520px; }
+.wall-head.slim { align-items: center; padding-bottom: var(--s3); border-bottom: 1px solid var(--rule); margin-bottom: var(--s4); }
+.wall-side { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.wall-side .btn { height: 44px; }
+.wall-me { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 12px; min-height: 36px; }
+.wall-txt { border: 0; background: none; padding: 6px 2px; font: 600 var(--t-xs) var(--sans); color: var(--red); cursor: pointer; }
+.wall-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: var(--s5) 0 var(--s4); padding: 12px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.wall-teams { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.wall-tb { border: 2px solid transparent; border-radius: 10px; background: none; padding: 2px; cursor: pointer; line-height: 0; }
+.wall-tb[aria-pressed='true'] { border-color: var(--red); }
+.wall-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.wall-opts select { height: 36px; border: 1px solid var(--rule-2); border-radius: 6px; background: #fff; padding: 0 8px; font: 500 var(--t-sm) var(--sans); }
+.wall-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.wall-card { background: #fff; border: 1px solid var(--rule); border-radius: 14px; padding: 14px 14px 4px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.wall-by { display: flex; align-items: center; gap: 10px; }
+.wall-by > div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.wall-by b { font-size: var(--t-sm); }
+.wall-av { width: 36px; height: 36px; border-radius: 50%; background: var(--paper-3); display: inline-flex; align-items: center; justify-content: center; font: 700 13px var(--sans); flex: none; }
+.wall-av.sm { width: 30px; height: 30px; font-size: 11px; }
+.wall-th { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wall-t { font: 400 24px/1.1 var(--serif); letter-spacing: -0.02em; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+h1.wall-t { font-size: clamp(30px, 4vw, 40px); }
+.wall-t a { color: inherit; }
+.wall-stamp { flex: none; border: 1.5px solid var(--red); color: var(--red); border-radius: 4px; padding: 4px 7px; font: 800 10px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; transform: rotate(-2deg); }
+.wall-js { display: flex; flex-wrap: wrap; gap: 3px; }
+.wall-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-3); }
+.wall-stats b { color: var(--ink); }
+.wall-acts { display: flex; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--rule); margin: 0 -6px; }
+.wall-act { height: 42px; border: 0; background: none; padding: 0 8px; display: inline-flex; align-items: center; gap: 5px; font: 600 13px var(--sans); color: var(--ink-2); cursor: pointer; }
+.wall-act:hover { color: var(--ink); text-decoration: none; }
+.wall-act.on { color: var(--red); }
+.wall-sp { flex: 1; }
+.wall-empty { padding: var(--s6) 0; max-width: 60ch; }
+.wall-empty p { font: 400 var(--t-lg)/1.5 var(--serif); color: var(--ink-2); margin-top: 8px; }
+.wall-morebox { display: flex; justify-content: center; margin-top: var(--s5); }
+.wall-post { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s6); align-items: start; }
+.wall-buys { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 16px; }
+.wall-buys li { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.wall-bn { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 600; font-size: var(--t-sm); }
+.wall-comments { display: flex; flex-direction: column; gap: 14px; }
+.wall-cform { display: flex; gap: 8px; align-items: flex-end; }
+.wall-cform textarea { flex: 1; min-height: 46px; border: 1px solid var(--rule-2); border-radius: 10px; padding: 10px 12px; font: 400 var(--t-md)/1.4 var(--serif); background: #fff; resize: vertical; }
+.wall-cform .btn { height: 46px; }
+.wall-cl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.wall-c { display: flex; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.wall-c p { margin: 3px 0 0; font: 400 var(--t-md)/1.45 var(--serif); overflow-wrap: anywhere; }
+.wall-c-acts { margin-top: 2px; }
+.sb-wallpost { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--paper); border-radius: 10px; padding: 12px 14px; }
+.sb-wallpost > div { display: flex; flex-direction: column; }
+.sb-wallpost .btn { flex: none; height: 40px; }
+.wall-signin .wall-or { display: flex; align-items: center; gap: 10px; font-size: var(--t-xs); color: var(--ink-3); }
+.wall-signin .wall-or::before, .wall-signin .wall-or::after { content: ''; flex: 1; height: 1px; background: var(--rule-2); }
+.wall-email { display: flex; flex-direction: column; gap: 8px; }
+.wall-email input { height: 46px; border: 1.5px solid var(--ink); border-radius: 10px; padding: 0 12px; font: 500 var(--t-md) var(--sans); }
+.wall-msg:empty { display: none; }
+@media (max-width: 860px) { .wall-post { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .wall-side { align-items: stretch; width: 100%; }
+  .wall-me { justify-content: flex-start; }
+  .wall-teams { flex-wrap: nowrap; overflow-x: auto; margin-right: calc(-1 * var(--gut)); padding-right: var(--gut); scrollbar-width: none; }
+  .wall-teams > * { flex: none; }
+  .wall-grid { grid-template-columns: 1fr; }
+  .sb-wallpost { flex-direction: column; align-items: stretch; }
+}
+#wall-more[hidden] { display: none; }
