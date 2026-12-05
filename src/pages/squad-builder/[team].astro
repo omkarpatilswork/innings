@@ -15,7 +15,7 @@ const data = JSON.stringify({ ...t, rules: SQUAD });
       <div class="sb-id">
         <span class="mono logo lg"><img src={t.logo} alt="" width="72" height="72" /></span>
         <div><p class="kicker red">Squad Builder · IPL 2027</p><h1 class="sb-title">{t.name}</h1>
-          <p class="xs muted">{crs(t.purse)} to spend · {t.kept.length} kept · {t.slots} slots, {t.osSlots} overseas <a href="/squad-builder/" class="sb-change">Change team</a></p></div>
+          <p class="xs muted">{crs(t.purse)} to spend · {t.kept.length} kept · {t.slots} slots, {t.osSlots} overseas <a href="/squad-builder/" class="sb-change">Change team</a> <a href="/squad-builder/wall/" class="sb-change">Squad Wall</a></p></div>
       </div>
       <div class="sb-meters" id="sb-meters" aria-live="polite"></div>
     </div>

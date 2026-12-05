@@ -21,7 +21,7 @@ const crs = (v: number) => `₹${Math.round(v * 100) / 100} Cr`;
   </section>
 
   <section class="section">
-    <div class="section-head"><h2 class="h2">Pick a team</h2><span class="xs muted">Ordered by titles won</span></div>
+    <div class="section-head"><h2 class="h2">Pick a team</h2><a class="more" href="/squad-builder/wall/">See the Squad Wall</a></div>
     <div class="sb-teams">
       {sbTeams.map((t) => (
         <a class="sb-team" href={`/squad-builder/${t.id}/`} style={`--tc:${t.color}`}>
@@ -39,7 +39,7 @@ const crs = (v: number) => `₹${Math.round(v * 100) / 100} Cr`;
     <ol class="sb-how">
       <li><b>Start from the real position.</b> Each team begins with its purse, the players it kept and the slots it has left after retentions and trades.</li>
       <li><b>Buy from the auction list.</b> Every one of the {auctionList.length} players costs his Innings value. Overseas slots, the 25-player limit and the purse all apply, and you can never spend so much that you can't reach {SQUAD.min} players.</li>
-      <li><b>Name it and share it.</b> Save your squad on this device, download a post or story image, or send the link. The Squad Wall, where fans like and comment on each other's squads, opens before the auction.</li>
+      <li><b>Name it and share it.</b> Save your squad on this device, download a post or story image, or send the link. Then post it to the <a href="/squad-builder/wall/">Squad Wall</a>, where fans like, comment on and copy each other's squads.</li>
     </ol>
   </section>
 </Base>

@@ -1,3 +1,4 @@
+import { wallOn, supa, currentUser, openSignIn, setPending, takePending, niceError } from './wall-core';
 // Squad Builder: buy players from the IPL 2027 auction list for one team, within its purse and slots, then save and share.
 type Role = 'BAT' | 'WK' | 'AR' | 'BOWL';
 type Kit = [string, string, string, string];
@@ -169,7 +170,7 @@ function init() {
   }
 
   document.addEventListener('click', (e) => {
-    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-add],[data-remove],[data-open],[data-close],[data-tab],[data-tab-go],[data-finish],[data-unfinish],[data-share],[data-undo],[data-sb-reset],[data-role],[data-img],[data-dl],[data-native],[data-copy]');
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-add],[data-remove],[data-open],[data-close],[data-tab],[data-tab-go],[data-finish],[data-unfinish],[data-share],[data-undo],[data-sb-reset],[data-role],[data-img],[data-dl],[data-native],[data-copy],[data-wallpost]');
     if (!el) return;
     const d = el.dataset;
     if (d.add) add(+d.add);
@@ -188,6 +189,7 @@ function init() {
     if (d.dl !== undefined) download();
     if (d.native !== undefined) nativeShare();
     if (d.copy !== undefined) copyLink();
+    if (d.wallpost !== undefined) postToWall(el as HTMLButtonElement);
   });
   document.addEventListener('input', (e) => {
     const t = e.target as HTMLInputElement;
@@ -217,8 +219,9 @@ function init() {
     $('sb-share-body').innerHTML = `<div class="sb-dlg-head"><div><h2 class="sb-dlg-t">Share your squad</h2><p class="xs muted">Saved on this device. No sign-in needed to share.</p></div><button type="button" class="sb-x" data-close aria-label="Close">×</button></div>
       <div class="sb-pills" role="group" aria-label="Image size"><button type="button" class="btn ghost" data-img="post" aria-pressed="${shareKind === 'post'}">Post · 3:4</button><button type="button" class="btn ghost" data-img="story" aria-pressed="${shareKind === 'story'}">Story · 9:16</button></div>
       <div class="sb-prev"><canvas id="sb-canvas" width="1080" height="1440" aria-label="Preview of your squad image"></canvas></div>
+      ${wallOn ? `<div class="sb-wallpost" id="sb-wallpost"><div><b>Post it to the Squad Wall</b><span class="xs muted">Other fans can like it, comment on it and copy it.</span></div><button type="button" class="btn sb-primary" data-wallpost>Post to the Wall</button></div>` : ''}
       <div class="sb-share-btns">
-        <button type="button" class="btn sb-primary" data-native>Share image</button>
+        <button type="button" class="btn ${wallOn ? 'ghost' : 'sb-primary'}" data-native>Share image</button>
         <button type="button" class="btn ghost" data-dl>Download image</button>
         <button type="button" class="btn ghost" data-copy>Copy link</button>
         <a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}">WhatsApp</a>
@@ -321,9 +324,29 @@ function init() {
     g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
   }
 
+  // ---- post to the Squad Wall (sign-in needed; the database checks the squad and works out the money)
+  async function postToWall(btn?: HTMLButtonElement) {
+    if (!picks.length) return toast('Buy at least one player first.');
+    const user = await currentUser();
+    if (!user) { setPending({ kind: 'post', team: T.id, picks: [...picks], name }); return openSignIn('Sign in to post your squad.'); }
+    if (btn) { btn.disabled = true; btn.textContent = 'Posting…'; }
+    const s = await supa();
+    const { data, error } = await s.from('squads').insert({ team: T.id, name, picks }).select('id').single();
+    if (error) { if (btn) { btn.disabled = false; btn.textContent = 'Post to the Wall'; } return toast(esc(niceError(error))); }
+    const url = `/squad-builder/wall/post/?id=${data.id}`;
+    const box = document.getElementById('sb-wallpost');
+    if (box) box.innerHTML = `<div><b>Posted to the Squad Wall</b><span class="xs muted">Share the post link so friends can like it.</span></div><a class="btn sb-primary" href="${url}">View it</a>`;
+    else toast(`Posted to the Squad Wall. <a href="${url}" style="color:#E9C46A">View it</a>`);
+  }
+
   // ---- go
   fetch('/squad-builder/data.json').then((r) => r.json()).then((d: LP[]) => {
     list = d; byId = new Map(list.map((p) => [p.id, p]));
     load(); render();
+    if (wallOn) currentUser().then((u) => {
+      if (!u) return;
+      const p = takePending();
+      if (p?.kind === 'post' && p.team === T.id) { picks = p.picks.filter((id) => byId.has(id)); name = p.name; finished = true; save(); render(); postToWall(); }
+    });
   }).catch(() => { $('sb-squad').innerHTML = '<p class="muted">The auction list could not load. Refresh the page to try again.</p>'; });
 }
