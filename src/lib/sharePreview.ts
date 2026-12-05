@@ -24,7 +24,13 @@ export async function loadSquad(origin: string, t: string | null, p: string | nu
   const [teams, list] = await Promise.all([getJson<Team[]>(origin, '/squad-builder/teams.json'), getJson<LP[]>(origin, '/squad-builder/data.json')]);
   const team = teams.find((x) => x.id === t); if (!team) return null;
   const byId = new Map(list.map((x) => [x.id, x]));
-  const ids = [...new Set(p.split(/[.,]/).map(Number))].filter((x) => byId.has(x)).slice(0, team.slots);
+  // Same limits as the builder: keep buys in order while they fit the slots, overseas slots and purse
+  const ids: number[] = []; let cost = 0, os = 0;
+  for (const x of new Set(p.split(/[.,]/).map(Number))) {
+    const r = byId.get(x); if (!r || ids.length >= team.slots) continue;
+    if ((r.o && os >= team.osSlots) || cost + L(r.v) > L(team.purse)) continue;
+    ids.push(x); cost += L(r.v); if (r.o) os++;
+  }
   if (!ids.length) return null;
   const buys = ids.map((x) => byId.get(x)!).sort((a, b) => b.v - a.v);
   const spent = buys.reduce((s, x) => s + L(x.v), 0);

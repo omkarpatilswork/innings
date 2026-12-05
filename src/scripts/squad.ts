@@ -29,17 +29,27 @@ function init() {
 
   // ---- state
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ picks, name, finished, at: Date.now() })); } catch { /* storage off */ } };
+  // A squad from a link or storage keeps its buys in order only while they fit the slots, overseas slots and purse
+  const fit = (ids: number[]) => {
+    const out: number[] = []; let cost = 0, os = 0;
+    for (const id of new Set(ids)) {
+      const p = byId.get(id); if (!p || out.length >= T.slots) continue;
+      if ((p.o && os >= T.osSlots) || cost + L(p.v) > PURSE) continue;
+      out.push(id); cost += L(p.v); if (p.o) os++;
+    }
+    return out;
+  };
   function load() {
     const u = new URL(location.href);
     const s = u.searchParams.get('s');
     if (s) {
-      picks = s.split('.').map(Number).filter((id) => byId.has(id));
+      picks = fit(s.split('.').map(Number));
       name = (u.searchParams.get('n') || name).slice(0, 40);
       finished = true;
       $('sb-shared').hidden = false;
       return;
     }
-    try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { picks = (d.picks || []).filter((id: number) => byId.has(id)); name = d.name || name; finished = !!d.finished; } } catch { /* ignore */ }
+    try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { picks = fit(d.picks || []); name = d.name || name; finished = !!d.finished; } } catch { /* ignore */ }
   }
 
   const sum = () => {
