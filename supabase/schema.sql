@@ -30,7 +30,7 @@ insert into banned_words (word) values
   ('madarchod'), ('behenchod'), ('bhenchod'), ('chutiya'), ('bhosdike'), ('bhosdi'), ('gandu'), ('randi'), ('lavda'), ('lauda'), ('harami')
 on conflict do nothing;
 
-create or replace function is_clean(t text) returns boolean language sql stable as $$
+create or replace function is_clean(t text) returns boolean language sql stable security definer set search_path = public as $$
   select not exists (
     select 1 from banned_words b
     where lower(t) ~ ('(^|[^a-z])' || b.word || '([^a-z]|$)')
@@ -203,3 +203,10 @@ drop policy if exists "read comments" on comments;     create policy "read comme
 drop policy if exists "comment" on comments;           create policy "comment" on comments for insert to authenticated with check (true);
 drop policy if exists "delete own comments" on comments; create policy "delete own comments" on comments for delete using (user_id = auth.uid());
 drop policy if exists "report" on reports;             create policy "report" on reports for insert to authenticated with check (user_id = auth.uid());
+
+-- ── API access for the site (needed when "Grant API access to new tables automatically" is off) ──
+grant usage on schema public to anon, authenticated;
+grant select on sb_teams, sb_players, profiles, squads, likes, comments to anon, authenticated;
+grant update (display_name) on profiles to authenticated;
+grant insert, delete on squads, likes, comments to authenticated;
+grant insert on reports to authenticated;
