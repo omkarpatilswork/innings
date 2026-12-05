@@ -5,7 +5,7 @@ import '@fontsource-variable/schibsted-grotesk/index.css';
 import '../styles/global.css';
 interface Props { title: string; description?: string; section?: string; crumbs?: [string, string?][] }
 const { title, description = 'Every IPL player, franchise, season and auction — connected. Squads by season, contracts, records and estimated market values.', section, crumbs } = Astro.props;
-const nav = [['Players', '/players/'], ['Teams', '/teams/'], ['Seasons', '/seasons/'], ['Auctions', '/auctions/'], ['Records', '/records/']];
+const nav = [['Players', '/players/'], ['Teams', '/teams/'], ['Seasons', '/seasons/'], ['Auctions', '/auctions/'], ['Squad Builder', '/squad-builder/'], ['Records', '/records/']];
 const full = title === 'Innings' ? 'Innings — IPL player intelligence' : `${title} · Innings`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? 'https://innings.example');
 ---

@@ -1,0 +1,66 @@
+---
+import Base from '../../layouts/Base.astro';
+import { sbTeams, sbTeamById, SQUAD } from '../../data/squadBuilder';
+import { auctionList } from '../../data/auctionList';
+export function getStaticPaths() { return sbTeams.map((t) => ({ params: { team: t.id } })); }
+const t = sbTeamById[Astro.params.team!];
+const crs = (v: number) => `₹${Math.round(v * 100) / 100} Cr`;
+const data = JSON.stringify({ ...t, rules: SQUAD });
+---
+<Base title={`${t.short} Squad Builder`} section="Squad Builder" crumbs={[['Squad Builder', '/squad-builder/'], [t.short]]}
+  description={`Build ${t.name}'s IPL 2027 squad: ${crs(t.purse)} to spend, ${t.slots} slots, ${t.osSlots} overseas. Every player on the auction list at his Innings value.`}>
+  <script type="application/json" id="sb-team" set:html={data} />
+  <div class="sb" data-sb style={`--tc:${t.color}`}>
+    <div class="sb-head">
+      <div class="sb-id">
+        <span class="mono logo lg"><img src={t.logo} alt="" width="72" height="72" /></span>
+        <div><p class="kicker red">Squad Builder · IPL 2027</p><h1 class="sb-title">{t.name}</h1>
+          <p class="xs muted">{crs(t.purse)} to spend · {t.kept.length} kept · {t.slots} slots, {t.osSlots} overseas <a href="/squad-builder/" class="sb-change">Change team</a></p></div>
+      </div>
+      <div class="sb-meters" id="sb-meters" aria-live="polite"></div>
+    </div>
+
+    <div class="sb-shared" id="sb-shared" hidden>
+      <span>You opened a shared squad. Anything you change stays on this device.</span>
+      <button type="button" class="btn ghost" data-sb-reset>Start my own</button>
+    </div>
+
+    <div class="sb-tabs" role="tablist" aria-label="Builder">
+      <button type="button" role="tab" aria-selected="true" data-tab="squad">Your squad <span id="sb-tab-squad"></span></button>
+      <button type="button" role="tab" aria-selected="false" data-tab="list">Auction list <span>{auctionList.length}</span></button>
+    </div>
+
+    <div class="sb-body" data-pane="squad">
+      <section class="sb-pane sb-squad" aria-label="Your squad">
+        <div id="sb-squad"><p class="muted">Loading the auction list…</p></div>
+      </section>
+      <section class="sb-pane sb-list" aria-label="Auction list">
+        <div class="sb-list-head">
+          <h2 class="h2">Auction list</h2>
+          <label class="sb-only"><input type="checkbox" id="sb-only" /> Only players I can buy</label>
+        </div>
+        <div class="sb-controls">
+          <label class="sb-search"><span class="sr">Search players</span><input type="search" id="sb-q" placeholder={`Search ${auctionList.length} players`} autocomplete="off" /></label>
+          <div class="sb-pills" role="group" aria-label="Role">
+            {[['all', 'All'], ['BAT', 'Batters'], ['WK', 'Keepers'], ['AR', 'All-rounders'], ['BOWL', 'Bowlers']].map(([v, l], i) => <button type="button" class="btn ghost" data-role={v} aria-pressed={i === 0 ? 'true' : 'false'}>{l}</button>)}
+          </div>
+          <div class="sb-selects">
+            <label><span class="sr">Origin</span><select id="sb-origin"><option value="all">Indian and overseas</option><option value="ind">Indian</option><option value="os">Overseas</option></select></label>
+            <label><span class="sr">Status</span><select id="sb-cap"><option value="all">Capped and uncapped</option><option value="C">Capped</option><option value="U">Uncapped</option></select></label>
+            <label><span class="sr">Released by</span><select id="sb-rel"><option value="all">Any former team</option><option value="mine">Released by {t.short}</option></select></label>
+            <label><span class="sr">Sort</span><select id="sb-sort"><option value="price">Price, high to low</option><option value="cheap">Price, low to high</option><option value="base">Base price</option><option value="name">Name</option><option value="age">Youngest first</option></select></label>
+          </div>
+        </div>
+        <p class="xs muted sb-count" id="sb-count" aria-live="polite"></p>
+        <div class="sb-rows" id="sb-rows"></div>
+      </section>
+    </div>
+
+    <div class="sb-bar" id="sb-bar"></div>
+  </div>
+
+  <dialog class="sb-dlg" id="sb-player" aria-labelledby="sb-player-name"><div id="sb-player-body"></div></dialog>
+  <dialog class="sb-dlg sb-share" id="sb-share" aria-label="Share your squad"><div id="sb-share-body"></div></dialog>
+  <div class="sb-toast" id="sb-toast" role="status" hidden></div>
+  <script src="../../scripts/squad.ts"></script>
+</Base>
