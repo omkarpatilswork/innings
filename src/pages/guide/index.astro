@@ -1,0 +1,42 @@
+---
+import Base from '../../layouts/Base.astro';
+import { TOUR, WALL_STEP } from '../../data/tour';
+const secs = [...TOUR.slice(1), WALL_STEP];
+---
+<Base title="How Innings works" crumbs={[['How Innings works']]} description="Innings is Transfermarkt for the IPL: every player, team, season and auction since 2008, with market values, compare, records and the Squad Builder. Here is how it works.">
+  <section class="guide-hero">
+    <div>
+      <p class="kicker red">How Innings works</p>
+      <h1 class="h1">Everything on Innings, in two minutes.</h1>
+      <p class="lede">Think Transfermarkt, for the IPL: every player, team, season and auction since 2008, with a market value for every player. Independent, free, no sign-up. Here is what you can do with it.</p>
+    </div>
+    <button type="button" class="btn guide-play" data-tour>Play the tour <span aria-hidden="true">→</span></button>
+  </section>
+  {secs.map((s, i) => (
+    <section class={`guide-sec${i % 2 ? ' flip' : ''}`} id={s.id}>
+      <div class="guide-t">
+        <p class="kicker red">{s.kicker}</p>
+        <h2 class="guide-h">{s.title}</h2>
+        <p class="guide-p">{s.text}</p>
+        {'example' in s && s.example && (
+          <div class="tour-ex guide-ex"><span class="tour-ex-l">{s.example.label}</span>
+            <div class="tour-ex-r">{s.example.rows.map(([k, v]) => <div><span>{k}</span><b>{v}</b></div>)}</div>
+            <span class="tour-ex-n">{s.example.note}</span></div>
+        )}
+        <a class="guide-a" href={s.href}>{s.link} →</a>
+      </div>
+      <a class="guide-img" href={s.href} tabindex="-1" aria-hidden="true">
+        <picture><source media="(max-width: 640px)" srcset={`/tour/${s.id}-m.webp`} /><img src={`/tour/${s.id}-d.webp`} alt="" width="880" height="800" loading="lazy" /></picture>
+      </a>
+    </section>
+  ))}
+  <section class="guide-sec guide-end">
+    <div class="guide-t"><p class="kicker red">Good to know</p><h2 class="guide-h">Three small things.</h2>
+      <ul class="tour-tips">
+        <li><span class="tour-ti"><kbd>/</kbd></span><div><b>Search anything</b><span>Press / on a keyboard, or tap the search box at the top, for any player, team or season.</span></div></li>
+        <li><span class="tour-ti">☆</span><div><b>Follow players and teams</b><span>They show on your home page, on this device.</span></div></li>
+        <li><span class="tour-ti">?</span><div><b>Where the data comes from</b><span>Every figure shows its source. <a href="/about/">Sources and methodology</a>, and <a href="/about/#valuation">how market values are calculated</a>.</span></div></li>
+      </ul>
+    </div>
+  </section>
+</Base>

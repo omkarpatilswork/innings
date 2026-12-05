@@ -210,3 +210,7 @@ grant select on sb_teams, sb_players, profiles, squads, likes, comments to anon,
 grant update (display_name) on profiles to authenticated;
 grant insert, delete on squads, likes, comments to authenticated;
 grant insert on reports to authenticated;
+
+-- ── Onboarding: when a fan finished the Squad Wall welcome (added 5 Dec 2026) ──
+alter table profiles add column if not exists onboarded_at timestamptz;
+grant update (display_name, onboarded_at) on profiles to authenticated;

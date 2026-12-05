@@ -268,3 +268,27 @@ $$('[data-tipchart]').forEach((fig) => {
 
 // ── Live "days to go" for the 2027 auction (server value is a fallback) ──
 document.querySelectorAll<HTMLElement>('[data-days-to]').forEach((el) => { const ms = Date.parse(el.dataset.daysTo!) - Date.now(); if (!Number.isNaN(ms)) el.textContent = String(Math.max(0, Math.ceil(ms / 864e5))); });
+
+// ── Tour: first-visit welcome, nudge elsewhere, and "Take the tour" anywhere ──
+{
+  const help = $('[data-help]') as HTMLButtonElement | null; const pop = $('#help-pop');
+  const setHelp = (open: boolean) => { if (!help || !pop) return; pop.hidden = !open; help.setAttribute('aria-expanded', String(open)); };
+  help?.addEventListener('click', (e) => { e.stopPropagation(); setHelp(pop!.hidden); });
+  document.addEventListener('click', (e) => { if (pop && !pop.hidden && !pop.contains(e.target as Node)) setHelp(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setHelp(false); });
+  document.addEventListener('click', (e) => {
+    const t = (e.target as HTMLElement).closest('[data-tour]');
+    if (!t) return;
+    e.preventDefault(); setHelp(false);
+    $('#nav')?.classList.remove('open'); $('[data-menu]')?.setAttribute('aria-expanded', 'false');
+    import('./tour').then((m) => m.openTour(0));
+  });
+  const st = store.get<{ welcomed?: boolean; nudged?: boolean; done?: boolean; skipped?: boolean }>('innings:tour', {});
+  const path = location.pathname;
+  const quiet = /^\/(guide|squad-builder\/wall)\//.test(path) || new URLSearchParams(location.search).has('s');
+  const free = () => !document.querySelector('dialog[open]');
+  if (!st.done && !st.skipped && !st.welcomed) {
+    if (path === '/') setTimeout(() => { if (free()) import('./tour').then((m) => m.openTour(0, true)); }, 1200);
+    else if (!st.nudged && !quiet) setTimeout(() => { if (free()) import('./tour').then((m) => m.showNudge()); }, 3000);
+  }
+}

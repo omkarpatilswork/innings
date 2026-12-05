@@ -1,5 +1,5 @@
 // The Squad Wall: fans' posted squads, likes, comments and reports. One script for the feed and for a single post.
-import { wallOn, supa, currentUser, myName, openSignIn, setPending, takePending, esc, fmt, ago, niceError, jersey, AUCTION_START } from './wall-core';
+import { wallOn, supa, currentUser, myName, openSignIn, setPending, takePending, esc, fmt, ago, niceError, jersey, AUCTION_START, needsWallWelcome, openWallWelcome } from './wall-core';
 
 type Kit = [string, string, string, string];
 interface LP { id: number; n: string; s: string | null; role: string; o: 0 | 1; v: number; i: string }
@@ -25,14 +25,15 @@ async function init(mode: 'feed' | 'post') {
   // ---- account bar
   function renderMe() {
     $('wall-me').innerHTML = me
-      ? `<span class="xs">Signed in as <b>${esc(meName)}</b></span><button type="button" class="wall-txt" data-rename>Change name</button><button type="button" class="wall-txt" data-signout>Sign out</button>`
-      : `<button type="button" class="btn ghost" data-signin>Sign in</button>`;
+      ? `<span class="xs">Signed in as <b>${esc(meName)}</b></span><button type="button" class="wall-txt" data-rename>Change name</button><button type="button" class="wall-txt" data-wallhelp>How the Wall works</button><button type="button" class="wall-txt" data-signout>Sign out</button>`
+      : `<button type="button" class="wall-txt" data-wallhelp>How the Wall works</button><button type="button" class="btn ghost" data-signin>Sign in</button>`;
   }
   renderMe();
   s.auth.onAuthStateChange(async (_e, sess) => {
     const u = sess?.user ?? null;
     if ((u?.id ?? null) === (me?.id ?? null)) return;
     me = u; meName = me ? await myName(me.id) : ''; renderMe(); await loadLiked(); paint();
+    if (me && await needsWallWelcome(me.id)) openWallWelcome(me.id, meName, 0, onRename);
   });
 
   // ---- a squad card
@@ -137,7 +138,7 @@ async function init(mode: 'feed' | 'post') {
     await loadPost();
   }
   document.addEventListener('click', async (e) => {
-    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-like],[data-link],[data-del],[data-report],[data-cdel],[data-signin],[data-signout],[data-rename],[data-team],[data-more]');
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-like],[data-link],[data-del],[data-report],[data-cdel],[data-signin],[data-signout],[data-rename],[data-team],[data-more],[data-wallhelp]');
     if (!el) return;
     const d = el.dataset;
     if (d.like) like(d.like);
@@ -154,6 +155,7 @@ async function init(mode: 'feed' | 'post') {
       toast(error ? (String(error.message).includes('duplicate') ? 'You already reported this.' : niceError(error)) : 'Reported. Posts that several fans report are hidden.');
     }
     if (d.signin !== undefined) openSignIn();
+    if (d.wallhelp !== undefined) { if (me) openWallWelcome(me.id, meName, 1, onRename); else openSignIn('Sign in to post, like or comment.'); }
     if (d.signout !== undefined) { await s.auth.signOut(); }
     if (d.rename !== undefined && me) {
       const n = prompt('Your display name (2 to 30 characters)', meName)?.trim();
@@ -175,9 +177,12 @@ async function init(mode: 'feed' | 'post') {
     if (v) comment(v);
   });
 
+  function onRename(n: string) { meName = n; renderMe(); mode === 'feed' ? loadFeed() : loadPost(); }
+
   // ---- go: finish anything started before signing in
   if (mode === 'feed') await loadFeed(); else await loadPost();
   const pend = me ? takePending() : null;
   if (pend?.kind === 'like' && !liked.has(pend.squad)) { await s.from('likes').insert({ squad_id: pend.squad }); mode === 'feed' ? loadFeed() : loadPost(); }
   if (pend?.kind === 'comment' && pend.body && pend.squad === postId) comment(pend.body);
+  if (me && await needsWallWelcome(me.id)) openWallWelcome(me.id, meName, 0, onRename);
 }
