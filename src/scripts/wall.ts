@@ -39,7 +39,7 @@ async function init(mode: 'feed' | 'post') {
   // ---- a squad card
   const initials = (n: string) => n.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).map((w) => w[0].toUpperCase()).slice(0, 2).join('') || 'F';
   const preAuction = (iso: string) => Date.parse(iso) < AUCTION_START;
-  const postUrl = (id: string) => `${location.origin}/squad-builder/wall/post/?id=${id}`;
+  const postUrl = (id: string) => `${location.origin}/w/?id=${id}`; // preview card for shared Wall posts
   const copyUrl = (q: Sq) => `/squad-builder/${q.team}/?s=${q.picks.join('.')}&n=${encodeURIComponent(q.name)}`;
   function card(q: Sq, full = false) {
     const t = TEAMS[q.team]; const who = q.profiles?.display_name ?? 'Fan';

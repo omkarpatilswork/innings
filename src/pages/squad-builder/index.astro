@@ -7,6 +7,7 @@ const daysTo = Math.max(0, Math.round((Date.UTC(2026, 11, 16) - Date.UTC(2026, 1
 const crs = (v: number) => `₹${Math.round(v * 100) / 100} Cr`;
 ---
 <Base title="Squad Builder" section="Squad Builder" crumbs={[['Squad Builder']]} description={`Build your team's IPL 2027 squad: spend its real purse on the ${auctionList.length} players in the ${AU.venue} auction, then share it.`}>
+  <Fragment slot="head"><meta property="og:image" content="https://innings.site/og/squad-builder.png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" /><meta name="twitter:image" content="https://innings.site/og/squad-builder.png" /></Fragment>
   <section class="sb-hero">
     <div>
       <p class="kicker red">IPL 2027 auction · <span data-days-to={AU.start}>{daysTo}</span> days to go</p>

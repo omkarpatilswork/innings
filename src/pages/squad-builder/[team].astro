@@ -9,6 +9,7 @@ const data = JSON.stringify({ ...t, rules: SQUAD });
 ---
 <Base title={`${t.short} Squad Builder`} section="Squad Builder" crumbs={[['Squad Builder', '/squad-builder/'], [t.short]]}
   description={`Build ${t.name}'s IPL 2027 squad: ${crs(t.purse)} to spend, ${t.slots} slots, ${t.osSlots} overseas. Every player on the auction list at his Innings value.`}>
+  <Fragment slot="head"><meta property="og:image" content="https://innings.site/og/squad-builder.png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" /><meta name="twitter:image" content="https://innings.site/og/squad-builder.png" /></Fragment>
   <script type="application/json" id="sb-team" set:html={data} />
   <div class="sb" data-sb style={`--tc:${t.color}`}>
     <div class="sb-head">

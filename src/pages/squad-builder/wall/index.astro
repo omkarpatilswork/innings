@@ -4,6 +4,7 @@ import { sbTeams } from '../../../data/squadBuilder';
 const teams = JSON.stringify(sbTeams.map((t) => ({ id: t.id, short: t.short, name: t.name, logo: t.logo, kit: t.kit })));
 ---
 <Base title="The Squad Wall" section="Squad Builder" crumbs={[['Squad Builder', '/squad-builder/'], ['Squad Wall']]} description="Fans' IPL 2027 squads, built with each team's real purse on the real auction list. Like them, comment, copy the ones you rate.">
+  <Fragment slot="head"><meta property="og:image" content="https://innings.site/og/squad-builder.png" /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /><meta name="twitter:card" content="summary_large_image" /><meta name="twitter:image" content="https://innings.site/og/squad-builder.png" /></Fragment>
   <script type="application/json" id="wall-teams" set:html={teams} />
   <div class="wall" data-wall="feed">
     <div class="wall-head">

@@ -209,7 +209,8 @@ function init() {
   shareDlg.addEventListener('click', (e) => { if (e.target === shareDlg) shareDlg.close(); });
   let shareKind: 'post' | 'story' = 'post';
   let blob: Blob | null = null;
-  const link = () => `${location.origin}/squad-builder/${T.id}/?s=${picks.join('.')}&n=${encodeURIComponent(name)}`;
+  // /s/ serves a preview card (squad image, name, spend) to WhatsApp, X and others, then opens the squad here
+  const link = () => `${location.origin}/s/?t=${T.id}&p=${picks.join('.')}&n=${encodeURIComponent(name)}`;
   const caption = () => {
     const s = sum(); const top = [...s.bought].sort((a, b) => b.v - a.v).slice(0, 3).map((p) => p.n.split(' ').slice(-1)[0]);
     return `My ${T.short} for IPL 2027: ${top.join(', ')}${s.bought.length > 3 ? ` and ${s.bought.length - 3} more` : ''} for ${fmt(s.spent)}. Build yours on Innings:`;
